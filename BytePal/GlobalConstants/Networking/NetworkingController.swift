@@ -6,10 +6,12 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Checks if the phone has a network. Used by LoginView and the social login buttons before loading the history
 import Foundation
 import Network
 import SwiftUI
 
+// Old version, kept as a comment
 //extension NetStatus {
 //    static func startNetworkMonitoring() {
 //        let monitor = NWPathMonitor()
@@ -35,6 +37,7 @@ import SwiftUI
 
 import Network
 
+// Kinds of connection, not used
 public enum ConnectionType {
     case wifi
     case ethernet
@@ -42,16 +45,21 @@ public enum ConnectionType {
     case unknown
 }
 
+// Wrapper around NWPathMonitor
 class NetworkStatus {
     
+    // Does nothing, the monitor is created and thrown away
     static func getNetworkStatus() {
         let monitor = NWPathMonitor()
     }
     
+    // Gives ["status": true or false, "cellular": true or false] to completion
+    // completion runs on the "Monitor" thread and not on the main thread, so the caller must go back to main before touching the UI
     static func checkNetworkStatus(completion: @escaping ([String : Bool]) -> Void) {
         let monitor = NWPathMonitor()
         var connectionStatus = [String: Bool]()
         
+        // Called with the current state, and called again each time the network changes because the monitor is never cancelled
         monitor.pathUpdateHandler = { path in
             if path.status == .satisfied {
                 connectionStatus["status"] = true
@@ -59,10 +67,12 @@ class NetworkStatus {
                 connectionStatus["status"] = false
             }
 
+            // isExpensive is also true for a personal hotspot
             connectionStatus["cellular"] = path.isExpensive ? true : false
             completion(connectionStatus)
         }
         
+        // Own queue so the main thread is not blocked
         let queue = DispatchQueue(label: "Monitor")
         monitor.start(queue: queue)
     }
