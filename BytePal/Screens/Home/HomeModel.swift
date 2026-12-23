@@ -6,6 +6,7 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Sizes for the home screen, not used
 import Foundation
 
 // HomeView view object attributes

@@ -1,9 +1,12 @@
+// Look of the home screen without any call to the server, for the Xcode previews
 import SwiftUI
 
+// number is created but not used
 struct HomeViewOnly: View {
     var number: NumberController = NumberController()
     var width: Int = 0
     
+    // Same layout as HomeView
     var body: some View {
         GeometryReader { geometry in
             ZStack{
@@ -36,6 +39,7 @@ struct HomeViewOnly: View {
     // Unique Device Identifier by width in points
 }
 
+// Same as CompanyLogo without the device group
 struct CompanyLogoOnly: View {
     var body: some View {
         HStack {
@@ -54,6 +58,7 @@ struct CompanyLogoOnly: View {
         let height: CGFloat = 75
 }
 
+// Card with a fixed number of messages
 struct UpgradeButtonOnly: View {
     var messagesLeftAmount: String = "9,350 / 10,000"
     @EnvironmentObject var deviceInfo: DeviceInfo
@@ -88,12 +93,14 @@ struct UpgradeButtonOnly: View {
                     .padding()
                     
         }
+        // Finds the size group of the phone when it appears
         .onAppear(perform: {
             self.deviceInfo.setDeviceGroup()
         })
     }
 }
 
+// Two cards with fixed messages
 struct MessageCellScrollViewOnly: View {
 
     var body: some View {
@@ -107,6 +114,7 @@ struct MessageCellScrollViewOnly: View {
 }
 
 
+// Preview in light and dark mode
 struct HomeOnly_Previews: PreviewProvider {
     static var previews: some View {
         NavigationView {

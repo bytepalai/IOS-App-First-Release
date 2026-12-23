@@ -6,10 +6,12 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Card of the home screen with the last message of the user or of the bot
 import SwiftUI
 import CoreData
 
 
+// messageCreator tells who wrote the message and holds its text
 struct HomeMessageCell: View {
     
     // Arguments
@@ -21,6 +23,7 @@ struct HomeMessageCell: View {
     
     var messageCreator: messagecreater
     
+    // Picture on the right for the user and on the left for the bot
     var body: some View {
         
         Group{
@@ -80,6 +83,7 @@ struct HomeMessageCell: View {
         case user(message: String)
         case bytePal(message: String)
 
+        // Title of the card
         var title: String {
             switch self {
             case .user:
@@ -89,6 +93,7 @@ struct HomeMessageCell: View {
             }
         }
         
+        // Text of the message
         var message: String {
             switch self {
             case .user(let message):
@@ -114,12 +119,14 @@ struct HomeMessageCell: View {
 }
 
 //MARK: Sub views
+// Title, message and an arrow that opens the chat
 struct MessageBodyTexts: View {
     var messageCreator: HomeMessageCell.messagecreater
     @Binding var isHiddenLoginView: Bool
     @Binding var isHiddenHomeView: Bool
     @Binding var isHiddenChatView: Bool
     
+    // Not used here
     @FetchRequest(entity: Message.entity(), sortDescriptors: []) var MessagesCoreData: FetchedResults<Message>
     @FetchRequest(entity: User.entity(), sortDescriptors: []) var UserInformationCoreData: FetchedResults<User>
     @Environment(\.managedObjectContext) var moc
@@ -128,6 +135,7 @@ struct MessageBodyTexts: View {
     @State var isShowingChatView: Bool = false
     
     
+    // Two lines of the message at most
     var body: some View {
         VStack(alignment: getAlignment(from: messageCreator)) {
             Text(messageCreator.title)
@@ -142,6 +150,7 @@ struct MessageBodyTexts: View {
             
             //here we have given explicit animation so that parents animation will not work here
             Button(action: {
+                // Goes from the home to the chat
                 self.isHiddenHomeView = true
                 isHiddenHomeView = true
                 isHiddenChatView = false
@@ -158,6 +167,7 @@ struct MessageBodyTexts: View {
     }
     
     //MARK: Constants and methods
+    // Side of the text, the same for both
     func getAlignment(from messageCreator: HomeMessageCell.messagecreater) -> HorizontalAlignment {
         
         switch messageCreator {
@@ -171,6 +181,7 @@ struct MessageBodyTexts: View {
         }
     }
     
+    // White on the green card, black on the other
     private func getFontColor(acordingTo messageCreator: HomeMessageCell.messagecreater) -> Color {
         switch messageCreator {
         
@@ -183,6 +194,7 @@ struct MessageBodyTexts: View {
         }
     }
     
+    // Color of the title
     private func getMessageTitleColor(acordingTo messageCreator: HomeMessageCell.messagecreater) -> Color{
         switch messageCreator {
         
@@ -196,6 +208,7 @@ struct MessageBodyTexts: View {
     }
 }
 
+// Picture of the card
 struct HomeMessageCellImage: View {
     var messageCreator: HomeMessageCell.messagecreater
 
@@ -211,6 +224,7 @@ struct HomeMessageCellImage: View {
         
     }
 
+    // homePerson for the user, homeRobot for the bot
     private func getImage(releventTo messageCreator: HomeMessageCell.messagecreater) -> Image {
         
         switch messageCreator {

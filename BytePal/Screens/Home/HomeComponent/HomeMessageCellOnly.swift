@@ -6,11 +6,14 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Copy of HomeMessageCell without the shared objects, for the Xcode previews
 import SwiftUI
 
+// messageCreator tells who wrote the message and holds its text
 struct HomeMessageCellOnly: View {
     var messageCreator: messagecreater
     
+    // Picture on the right for the user and on the left for the bot
     var body: some View {
         
         Group{
@@ -49,12 +52,14 @@ struct HomeMessageCellOnly: View {
         .padding()
     }
     
+    // Who wrote the message, with its text
     enum messagecreater {
         case user(message: String)
         case bytePal(message: String)
         
         
         
+        // Title of the card
         var title: String {
             switch self {
             case .user:
@@ -64,6 +69,7 @@ struct HomeMessageCellOnly: View {
             }
         }
         
+        // Text of the message
         var message: String {
             switch self {
             case .user(let message):
@@ -74,6 +80,7 @@ struct HomeMessageCellOnly: View {
         }
     }
     
+    // Background of the card
     private func getBackgroundColor(accordingTo messageCreator: messagecreater) -> Color {
         switch messageCreator {
         
@@ -86,6 +93,7 @@ struct HomeMessageCellOnly: View {
     }
 }
 
+// Preview in Xcode
 struct HomeMessageCellOnly_Previews: PreviewProvider {
     static var previews: some View {
         Group {
@@ -96,9 +104,11 @@ struct HomeMessageCellOnly_Previews: PreviewProvider {
 }
 
 //MARK: Sub views
+// Title, message and an arrow that does nothing
 struct MessageBodyTextsOnly: View {
     var messageCreator: HomeMessageCellOnly.messagecreater
     
+    // Two lines of the message at most
     var body: some View {
         VStack(alignment: getAlignment(from: messageCreator)) {
             Text(messageCreator.title)
@@ -126,6 +136,7 @@ struct MessageBodyTextsOnly: View {
     }
     
     //MARK: Constants and methods
+    // Side of the text, the same for both
     func getAlignment(from messageCreator: HomeMessageCellOnly.messagecreater) -> HorizontalAlignment {
         
         switch messageCreator {
@@ -139,6 +150,7 @@ struct MessageBodyTextsOnly: View {
         }
     }
     
+    // White on the green card, black on the other
     private func getFontColor(acordingTo messageCreator: HomeMessageCellOnly.messagecreater) -> Color {
         switch messageCreator {
         
@@ -151,6 +163,7 @@ struct MessageBodyTextsOnly: View {
         }
     }
     
+    // Color of the title
     private func getMessageTitleColor(acordingTo messageCreator: HomeMessageCellOnly.messagecreater) -> Color{
         switch messageCreator {
         
@@ -164,6 +177,7 @@ struct MessageBodyTextsOnly: View {
     }
 }
 
+// Picture of the card
 struct HomeMessageCellImageOnly: View {
     var messageCreator: HomeMessageCellOnly.messagecreater
 
@@ -179,6 +193,7 @@ struct HomeMessageCellImageOnly: View {
         
     }
 
+    // homePerson for the user, homeRobot for the bot
     private func getImage(releventTo messageCreator: HomeMessageCellOnly.messagecreater) -> Image {
         
         switch messageCreator {

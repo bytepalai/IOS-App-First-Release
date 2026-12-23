@@ -6,14 +6,18 @@
 //  Copyright © 2020 BytePal AI, LLC. All rights reserved.
 //
 
+// Text helpers for the subscriptions
 import Foundation
 import StoreKit
 
 
 
+// Added to the product object of StoreKit
 extension SKProduct {
     
+    // Returns and prints if the subscription is active, expired or never bought, from the date saved on the phone. Not called today
     func subscriptionStatus() -> String {
+        // Date saved by parseReceipt in IAPManager
         if let expDate = IAPManager.shared.expirationDateFor(productIdentifier) {
             let formatter = DateFormatter()
             formatter.dateStyle = .medium
@@ -34,13 +38,16 @@ extension SKProduct {
         }
     }
     
+    // Price with the currency of the App Store country, only printed by PurchaseButton
     func localizedPrice() -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .currency
         formatter.locale = priceLocale
         let text = formatter.string(from: price)
+        // Crashes on a product that is not a subscription
         let period = subscriptionPeriod!.unit
         var periodString = ""
+        // Period as text, built but not returned
         switch period {
         case .day:
             periodString = "day"
@@ -55,6 +62,7 @@ extension SKProduct {
         }
         let unitCount = subscriptionPeriod!.numberOfUnits
         let unitString = unitCount == 1 ? periodString : "\(unitCount) \(periodString)s"
+        // Only the price is returned, the line below also had the period
         return text!
         //return (text ?? "") + "\nper \(unitString)"
     }

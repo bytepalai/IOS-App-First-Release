@@ -6,9 +6,11 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// First purchase screen. Not compiled, the good one is PurchaseView
 import Foundation
 import SwiftUI
 
+// List of the products, a tap buys it
 struct BuyView: View {
   @Binding var purchased:Bool
   @ObservedObject var products = productsDB.shared

@@ -6,8 +6,10 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Home screen: messages left with the Upgrade button, and the last message of the user and of the bot
 import SwiftUI
 
+// The isHidden states are given to the bar and the cards so they can change the screen
 struct HomeView: View {
     
     // Arguments
@@ -25,6 +27,7 @@ struct HomeView: View {
     @EnvironmentObject var messages: Messages
     @EnvironmentObject var userInformation: UserInformation
     
+    // Cards in a scroll view, the bar stays at the bottom
     var body: some View {
         GeometryReader { geometry in
             ZStack{
@@ -32,12 +35,14 @@ struct HomeView: View {
                     ScrollView {
                         VStack {
                             Spacer(minLength: 60)
+                            // Messages left and Upgrade
                             UpgradeButton(
                                 userID: self.userInformation.id,
                                 isHiddenLoginView: self.$isHiddenLoginView,
                                 isHiddenHomeView: self.$isHiddenHomeView
                             )
                             .shadow(color: convertHextoRGB(hexColor: "000000").opacity(app_settings.shadow), radius: 6, x: 3, y: 6)
+                            // Two cards with the last messages
                             MessageCellScrollView(
                                 isHiddenLoginView: self.$isHiddenLoginView,
                                 isHiddenHomeView: self.$isHiddenHomeView,
@@ -47,6 +52,7 @@ struct HomeView: View {
                         }
                     }
                 }
+                // Bar at the bottom
                 VStack {
                     Spacer()
                     NavigationBar(
@@ -66,9 +72,11 @@ struct HomeView: View {
         
     }
     
+    // Fills the texts of the cards from the list of messages. Not used, the cards read the list directly
     func updateHomeViewCards(attributes: [String: [String: String]]) -> [String: [String: String]] {
         var mutatedAttributes = attributes
         
+        // Crashes with only one message, because it reads the second one
         if self.messages.list.count != 0 {
             let lastUserMessageIndex: Int = 1
             let lastChatbotMessageIndex: Int = 0
@@ -90,10 +98,12 @@ struct HomeView: View {
     
 }
 
+// Logo with the name, used by HomeViewOnly
 struct CompanyLogo: View {
     @EnvironmentObject var deviceInfo: DeviceInfo
     let height: CGFloat = 75
     
+    // Finds the size group of the phone when it appears
     var body: some View {
         HStack {
             Image("logo")
@@ -113,6 +123,7 @@ struct CompanyLogo: View {
     
 }
 
+// Card with the messages left. The Upgrade button opens PurchaseView
 struct UpgradeButton: View {
     var userID: String?
     @Binding var isHiddenLoginView: Bool
@@ -134,6 +145,7 @@ struct UpgradeButton: View {
                         .bold()
                     Text(messagesLeftAmount)
                         .bold()
+                    // Opens the subscriptions
                     Button(action: {
                         self.isShowingPurchaseView.toggle()
                     }) {
@@ -161,6 +173,7 @@ struct UpgradeButton: View {
             .padding()
             
         }
+        // Asks the server each time the home screen opens. Blocks the main thread, and freezes the app without network
         .onAppear(perform: {
             print("------ messages left \(self.userID ?? "Error: user ID not set")")
             messagesLeftAmount = self.messages.getMessagesLeft(userID: self.userID ?? "Error: user ID not set")
@@ -168,10 +181,12 @@ struct UpgradeButton: View {
     }
 }
 
+// Cards with the last message of the user and of the bot
 struct MessageCellScrollView: View {
     @Binding var isHiddenLoginView: Bool
     @Binding var isHiddenHomeView: Bool
     @Binding var isHiddenChatView: Bool
+    // Not used
     @State var userCellAppear: Bool = false
     @State var bytePalCellAppear: Bool = false
     @EnvironmentObject var messages: Messages
@@ -179,7 +194,9 @@ struct MessageCellScrollView: View {
     var body: some View {
         ScrollView {
             VStack {
+                // Takes the second message as the one of the user and the first as the one of the bot
                 if self.messages.list.count != 0 {
+                    // Crashes with only one message, for example when the user opens the home before the first reply
                     HomeMessageCell(
                         isHiddenLoginView: self.$isHiddenLoginView,
                         isHiddenHomeView: self.$isHiddenHomeView,
@@ -192,6 +209,7 @@ struct MessageCellScrollView: View {
                         isHiddenChatView: self.$isHiddenChatView,
                         messageCreator: .bytePal(
                             message: self.messages.list[0]["content"] as! String))
+                // Texts for an empty chat
                 } else {
                     HomeMessageCell(
                         isHiddenLoginView: self.$isHiddenLoginView,

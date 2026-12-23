@@ -6,10 +6,12 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Old list of subscriptions with fixed prices. Compiled but not used by any screen
 import SwiftUI
 
 // Subscription attributes 
 class IAPViewModel: ObservableObject {
+    // The prices are not the same as in MapIAP.swift, and the ids are always random because the product ids are not UUIDs
     var subscriptions = [
         Subscription(
             id: UUID(uuidString: subscription_3) ?? UUID(),
@@ -32,6 +34,7 @@ class IAPViewModel: ObservableObject {
     ]
     
     
+    // One subscription, messageCount is -1 for unlimited
     struct Subscription: Identifiable {
         var id: UUID = UUID()
         var price: Double
