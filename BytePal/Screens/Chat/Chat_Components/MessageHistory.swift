@@ -11,8 +11,6 @@ import SwiftUI
 import Speech
 import Combine
 import CoreData
-import GoogleSignIn
-import FBSDKLoginKit
 
 struct MessageHistory: View{
     

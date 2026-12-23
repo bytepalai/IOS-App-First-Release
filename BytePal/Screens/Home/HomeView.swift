@@ -66,22 +66,19 @@ struct HomeView: View {
         
     }
     
-    func updateHomeViewCards(attributes: [String: [String: String]]) -> [String: [String: String]] {
+    func updateHomeViewCards(attributes: [String: [String: String]], messagesLeft: String) -> [String: [String: String]] {
         var mutatedAttributes = attributes
         
         if self.messages.list.count != 0 {
-            let lastUserMessageIndex: Int = 1
-            let lastChatbotMessageIndex: Int = 0
-            let messagesLeft: String = self.messages.getMessagesLeft(userID: self.userInformation.id)
-            let lastUserMessage: String = self.messages.list[lastUserMessageIndex]["content"] as? String ?? ""
-            let lastChatbotMessage: String = self.messages.list[lastChatbotMessageIndex]["content"] as? String ?? ""
+            let lastUserMessage: String = self.messages.lastMessage(isCurrentUser: true) ?? ""
+            let lastChatbotMessage: String = self.messages.lastMessage(isCurrentUser: false) ?? ""
             
             mutatedAttributes["typing"]!["text"] = messagesLeft
             mutatedAttributes["female user"]!["text"] = lastUserMessage
             mutatedAttributes["BytePal"]!["text"] = lastChatbotMessage
         }
         else {
-            mutatedAttributes["typing"]!["text"] = self.messages.getMessagesLeft(userID: self.userInformation.id)
+            mutatedAttributes["typing"]!["text"] = messagesLeft
             mutatedAttributes["female user"]!["text"] = "No messages sent to BytePal"
             mutatedAttributes["BytePal"]!["text"] = "No messages receviec from BytePal"
         }
@@ -162,8 +159,9 @@ struct UpgradeButton: View {
             
         }
         .onAppear(perform: {
-            print("------ messages left \(self.userID ?? "Error: user ID not set")")
-            messagesLeftAmount = self.messages.getMessagesLeft(userID: self.userID ?? "Error: user ID not set")
+            self.messages.getMessagesLeft(userID: self.userID ?? "Error: user ID not set") { messagesLeft in
+                self.messagesLeftAmount = messagesLeft
+            }
         })
     }
 }
@@ -179,33 +177,19 @@ struct MessageCellScrollView: View {
     var body: some View {
         ScrollView {
             VStack {
-                if self.messages.list.count != 0 {
-                    HomeMessageCell(
-                        isHiddenLoginView: self.$isHiddenLoginView,
-                        isHiddenHomeView: self.$isHiddenHomeView,
-                        isHiddenChatView: self.$isHiddenChatView,
-                        messageCreator: .user(
-                            message: self.messages.list[1]["content"] as! String))
-                    HomeMessageCell(
-                        isHiddenLoginView: self.$isHiddenLoginView,
-                        isHiddenHomeView: self.$isHiddenHomeView,
-                        isHiddenChatView: self.$isHiddenChatView,
-                        messageCreator: .bytePal(
-                            message: self.messages.list[0]["content"] as! String))
-                } else {
-                    HomeMessageCell(
-                        isHiddenLoginView: self.$isHiddenLoginView,
-                        isHiddenHomeView: self.$isHiddenHomeView,
-                        isHiddenChatView: self.$isHiddenChatView,
-                        messageCreator: .user(message: "No messages sent to BytePal")
-                    )
-                    HomeMessageCell(
-                        isHiddenLoginView: self.$isHiddenLoginView,
-                        isHiddenHomeView: self.$isHiddenHomeView,
-                        isHiddenChatView: self.$isHiddenChatView,
-                        messageCreator: .bytePal(message: "No messages received from BytePal")
-                    )
-                }
+                // Looking for the last message of each one. Reading the second message of the list crashed with only one message
+                HomeMessageCell(
+                    isHiddenLoginView: self.$isHiddenLoginView,
+                    isHiddenHomeView: self.$isHiddenHomeView,
+                    isHiddenChatView: self.$isHiddenChatView,
+                    messageCreator: .user(
+                        message: self.messages.lastMessage(isCurrentUser: true) ?? "No messages sent to BytePal"))
+                HomeMessageCell(
+                    isHiddenLoginView: self.$isHiddenLoginView,
+                    isHiddenHomeView: self.$isHiddenHomeView,
+                    isHiddenChatView: self.$isHiddenChatView,
+                    messageCreator: .bytePal(
+                        message: self.messages.lastMessage(isCurrentUser: false) ?? "No messages received from BytePal"))
                 
             }
         }

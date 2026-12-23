@@ -27,7 +27,8 @@ struct MessageBarView: View {
     let speechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
     @State var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
     @State var recognitionTask: SFSpeechRecognitionTask?
-    let audioEngine = AVAudioEngine()
+    // In a state so the recording is not lost when the view is drawn again
+    @State private var audioEngine = AVAudioEngine()
     
     // Core Data
     var container: NSPersistentContainer!
@@ -49,6 +50,7 @@ struct MessageBarView: View {
     @State private var showingCamera = false
     @State var activeSheet: ActiveSheet = .gallary
     @State private var chatBotCount = 0
+    @State private var isShowingSendError = false
     @State var isAudioRecording = false
     @Binding var isWaiting: Bool
     
@@ -94,7 +96,8 @@ struct MessageBarView: View {
                         self.sendImage(image: img)
                     }
                 } else {
-                    ImagePicker(sourceType: .camera) { (img) in
+                    // The picker crashes on a device without a camera
+                    ImagePicker(sourceType: UIImagePickerController.isSourceTypeAvailable(.camera) ? .camera : .photoLibrary) { (img) in
                         self.sendImage(image: img)
                     }
                 }
@@ -130,15 +133,13 @@ struct MessageBarView: View {
             Button(action: {
                 if !(self.textFieldString.trimmingCharacters(in: .whitespaces).isEmpty) {
                     // Send message
-                    DispatchQueue.global(qos: .userInitiated).async {
-                        self.sendUserMessage(self.textFieldString)
-                        self.sendChatbotMessage(self.textFieldString)
-                        self.textFieldString = ""
-                        if isAudioRecording {
-                            isAudioRecording = false
-                            self.audioEngine.stop()
-                            self.recognitionRequest?.endAudio()
-                        }
+                    // Stays on the main thread because of Core Data, the network calls don't block
+                    self.sendUserMessage(self.textFieldString)
+                    self.sendChatbotMessage(self.textFieldString)
+                    self.textFieldString = ""
+                    if isAudioRecording {
+                        isAudioRecording = false
+                        self.stopRecording()
                     }
                 }
             }){
@@ -148,6 +149,9 @@ struct MessageBarView: View {
                     .shadow(color: convertHextoRGB(hexColor: "000000").opacity(app_settings.shadow), radius: 6, x: 3, y: 6)
             }
             .padding(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 16))
+            .alert(isPresented: $isShowingSendError, content: {
+                Alert(title: Text("Error"), message: Text("BytePal did not answer. Please try again."), dismissButton: .default(Text("OK")))
+            })
             
         }
         .frame(
@@ -163,6 +167,7 @@ struct MessageBarView: View {
         // Save user information and message to cache
         let messageListCoreData = Message(context: self.moc)
         messageListCoreData.id = UUID()
+        messageListCoreData.date = Date()
         messageListCoreData.isCurrentUser = true
         messageListCoreData.content = text
         try? self.moc.save()
@@ -180,23 +185,15 @@ struct MessageBarView: View {
     }
     
     func sendChatbotMessage(_ text: String){
-        let messageListCoreData = Message(context: self.moc)
-        var message: String = ""
-        print("Sent message: ", text)
         withAnimation {
             self.isWaiting = true
         }
-        MakeRequest.sendMessage(message: text, userID: self.userInformation.id){
-            response1, response2 in
+        MakeRequest.sendMessage(message: text, userID: self.userInformation.id, completion: {
+            message, voicePath in
             
-            message = response1
-            Sounds.playSounds(soundfile: response2)
+            Sounds.playSounds(soundfile: voicePath)
 //            ZHAudio.sharedInstance.playSound(soundFilePath: response2)
-            //Save bot message to cache
-            messageListCoreData.id = UUID()
-            messageListCoreData.content = message
-            messageListCoreData.isCurrentUser = false
-            try? self.moc.save()
+            self.saveBotMessage(message)
             self.chatBotCount += 1
             self.sendEmojiMessage(text: text)
             DispatchQueue.main.async {
@@ -205,12 +202,27 @@ struct MessageBarView: View {
                 }
                 self.messages.list.insert(["id": UUID(), "content": message, "isCurrentUser": false], at: self.messages.list.startIndex)
             }
-        }
+        }, onFailure: {
+            // The waiting bubble was staying forever without network
+            withAnimation {
+                self.isWaiting = false
+            }
+            self.isShowingSendError = true
+        })
+    }
+    
+    // Saves a message of the bot on the phone. Called once we have the text, if not a failed call leaves an empty message
+    func saveBotMessage(_ message: String) {
+        let messageListCoreData = Message(context: self.moc)
+        messageListCoreData.id = UUID()
+        messageListCoreData.date = Date()
+        messageListCoreData.content = message
+        messageListCoreData.isCurrentUser = false
+        try? self.moc.save()
     }
     
     func sendImage(image: UIImage) {
         sendThanksMessage()
-        let messageListCoreData = Message(context: self.moc)
         
         let data = image.jpegData(compressionQuality: 0.1)
         withAnimation {
@@ -218,10 +230,7 @@ struct MessageBarView: View {
         }
         APIViewModel.shared.imageInteract(imageData: data) {(message) in
             //Save bot message to cache
-            messageListCoreData.id = UUID()
-            messageListCoreData.content = message
-            messageListCoreData.isCurrentUser = false
-            try? self.moc.save()
+            self.saveBotMessage(message)
             self.chatBotCount += 1
             self.sendEmojiMessage(text: message)
 //            self.sendResponseToInteract(message)
@@ -235,19 +244,16 @@ struct MessageBarView: View {
             withAnimation {
                 self.isWaiting = false
             }
+            self.isShowingSendError = true
             print(error)
         }
     }
     
     func sendEmojiMessage(text: String) {
         if self.chatBotCount >= 3 {
-            let messageListCoreData = Message(context: self.moc)
             APIViewModel.shared.sendEmoji(text: text) {(message) in
                 //Save bot message to cache
-                messageListCoreData.id = UUID()
-                messageListCoreData.content = message
-                messageListCoreData.isCurrentUser = false
-                try? self.moc.save()
+                self.saveBotMessage(message)
                 self.chatBotCount = 0
                 DispatchQueue.main.async {
                     self.messages.list.insert(["id": UUID(), "content": message, "isCurrentUser": false], at: self.messages.list.startIndex)
@@ -260,11 +266,7 @@ struct MessageBarView: View {
     
     func sendThanksMessage() {
         let message = "Thanks for sharing the image"
-        let messageListCoreData = Message(context: self.moc)
-        messageListCoreData.id = UUID()
-        messageListCoreData.content = message
-        messageListCoreData.isCurrentUser = false
-        try? self.moc.save()
+        self.saveBotMessage(message)
 //        self.sendResponseToInteract(message)
         DispatchQueue.main.async {
             self.messages.list.insert(["id": UUID(), "content": message, "isCurrentUser": false], at: self.messages.list.startIndex)
@@ -297,8 +299,7 @@ struct MessageBarView: View {
     func checkRecording() {
         isAudioRecording.toggle()
         if audioEngine.isRunning {
-            self.audioEngine.stop()
-            self.recognitionRequest?.endAudio()
+            self.stopRecording()
 //            audioEngine.inputNode.removeTap(onBus: 0)
 //            self.recognitionRequest = nil
 //            do {
@@ -310,6 +311,13 @@ struct MessageBarView: View {
         } else {
             self.startRecording()
         }
+    }
+    
+    // Stops the microphone. The tap is removed right away, two taps on the same bus crash the app
+    func stopRecording() {
+        self.audioEngine.stop()
+        self.audioEngine.inputNode.removeTap(onBus: 0)
+        self.recognitionRequest?.endAudio()
     }
     
     func startRecording() {
@@ -348,6 +356,14 @@ struct MessageBarView: View {
             }
         })
         let recordingFormat = inputNode.outputFormat(forBus: 0)
+        // No microphone gives a format of 0 Hz, installTap crashes with it
+        guard recordingFormat.sampleRate > 0 else {
+            print("No microphone available")
+            self.recognitionTask?.cancel()
+            self.isAudioRecording = false
+            return
+        }
+        inputNode.removeTap(onBus: 0)
         inputNode.installTap(onBus: 0, bufferSize: 1024, format: recordingFormat) { (buffer, when) in
             self.recognitionRequest?.append(buffer)
         }
@@ -390,8 +406,10 @@ struct ImagePicker: UIViewControllerRepresentable {
         
         func imagePickerController(_ picker: UIImagePickerController,
                                    didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey : Any]) {
-            let uiImage = info[UIImagePickerController.InfoKey.originalImage] as! UIImage
-            onImagePicked(uiImage)
+            // IOS does not always give the original picture, for example when it can't be downloaded
+            if let uiImage = info[UIImagePickerController.InfoKey.originalImage] as? UIImage {
+                onImagePicked(uiImage)
+            }
             presentationMode.dismiss()
             
         }

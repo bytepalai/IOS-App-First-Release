@@ -54,8 +54,6 @@ struct MessageScrollView: View {
             .rotationEffect(.radians(.pi))
             .onAppear {
                 UITableView.appearance().separatorStyle = .none
-                print("----- messages (ScrollView): ")
-                print(messages.list)
             }
             .onTapGesture(perform: {
             })
