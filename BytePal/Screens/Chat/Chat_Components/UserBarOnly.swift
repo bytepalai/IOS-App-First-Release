@@ -6,13 +6,16 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Look of the top bar with a logout button, for the Xcode previews
 import SwiftUI
 
+// The logout does nothing here
 struct UserBarOnly: View {
     var width: CGFloat
     var sideSquareLength: CGFloat
     
     var body: some View {
+        // Logo, logout and a line
         VStack {
             ZStack{
                 
@@ -72,6 +75,7 @@ struct UserBarOnly: View {
     }
 }
 
+// Preview in Xcode
 struct UserBarOnly_Previews: PreviewProvider {
     static var previews: some View {
         UserBarOnly(width: 414, sideSquareLength: 48)

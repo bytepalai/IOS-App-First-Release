@@ -6,6 +6,7 @@
 //  Copyright © 2020 BytePal AI, LLC. All rights reserved.
 //
 
+// Bar at the top with the logo. Hidden in the app because isHiddenUserBar starts at true
 import SwiftUI
 import CoreData
 
@@ -22,6 +23,7 @@ struct UserBar: View {
     
     var body: some View {
         
+        // Logo in the middle and a line under it
         VStack {
             ZStack{
                 
