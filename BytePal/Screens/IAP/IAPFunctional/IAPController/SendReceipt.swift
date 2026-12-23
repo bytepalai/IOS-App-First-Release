@@ -18,7 +18,8 @@ class Receipt {
                             purchaseDateMs:String,
                             expiresDateMs:String,
                             latestReceipt:String,
-                            webOrderLineItemId:String){
+                            webOrderLineItemId:String,
+                            completion: @escaping (Bool) -> Void){
         
         //      Define header of POST Request
         let urlRequest =  "\(API_HOSTNAME)/save_receipt"
@@ -42,8 +43,6 @@ class Receipt {
             "receipt_url":receiptUrl
         ]
         
-        print(parameters)
-
         let headers: HTTPHeaders = [
                    "Accept": "application/json"
                ]
@@ -62,6 +61,7 @@ class Receipt {
                 } else {
                     print("Error: Subscription purchased unsecesfully. HTTP Status Code: \(String(describing: response.response?.statusCode))")
                 }
+                completion(response.response?.statusCode == 200)
                 
             }
         

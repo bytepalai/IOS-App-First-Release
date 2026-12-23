@@ -19,7 +19,7 @@ struct SignupView: View {
     @EnvironmentObject var messages: Messages
     
     func printResults() {
-        print("\(self.email) \(self.firstName) \(self.lastName) \(self.password)")
+        print("signup")
     }
     
 //    func signup (email: String, password: String) {

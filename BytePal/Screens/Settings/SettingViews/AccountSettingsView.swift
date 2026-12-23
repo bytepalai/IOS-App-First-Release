@@ -91,7 +91,6 @@ struct AccountSettingsView: View {
                 .background(Color.appLightGray)
                 .edgesIgnoringSafeArea(.all)
                 .onAppear(perform: {
-                    print("------ email(AccountSettings): \(self.userInformation.email)")
                 })
             
             NavigationBar(
@@ -110,7 +109,7 @@ struct AccountSettingsView: View {
     
     func logout() {
         // Set all other account logout status
-        socialMediaAuth.logout(personalLoginStatus: self.userInformation.isLoggedIn)
+        socialMediaAuth.logout()
         
         // Clear user information on logout
         for userInformation in UserInformationCoreDataRead {
@@ -152,7 +151,11 @@ struct AccountSettingsView: View {
 //        self.isHiddenLoginView = false
         UserDefaults.standard.setValue(false, forKey: "is_login")
         UserDefaults.standard.removeObject(forKey: "user_email")
-        UserDefaults.standard.removeObject(forKey: "user_id")
+        UserIDStore.delete()
+        // The end dates belong to this user, if not the next one can't buy
+        for productID in [subscription_1, subscription_2, subscription_3] {
+            UserDefaults.standard.removeObject(forKey: productID)
+        }
         if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene {
             if let sceneDelegate = scene.delegate as? SceneDelegate {
                 sceneDelegate.setKeyWindow(scene)

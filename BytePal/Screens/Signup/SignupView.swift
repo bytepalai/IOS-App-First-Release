@@ -239,7 +239,11 @@ struct SignupView: View {
         }, onFailure: { (error) in
             if error == "already_exist" {
                 self.signupError = "User is already signed up"
+            } else {
+                self.signupError = error
             }
+            // The text was set but never shown
+            self.isShowingSignupError = true
         })
         
     }
@@ -252,7 +256,6 @@ struct SignupView: View {
             if UserInformationCoreDataRead.count == 0 {
                 // Is not logged in
                 let userInformationCoreDataWrite: User = User(context: self.moc)
-                userInformationCoreDataWrite.id = userID
                 userInformationCoreDataWrite.email = self.email
                 userInformationCoreDataWrite.givenName = self.givenName
                 userInformationCoreDataWrite.familyName = self.familyName
@@ -265,7 +268,6 @@ struct SignupView: View {
                     moc.delete(userInformation)
                 }
                 let userInformationCoreDataWrite: User = User(context: self.moc)
-                userInformationCoreDataWrite.id = userID
                 userInformationCoreDataWrite.email = self.email
                 userInformationCoreDataWrite.givenName = self.givenName
                 userInformationCoreDataWrite.familyName = self.familyName
@@ -288,7 +290,9 @@ struct SignupView: View {
                 self.isHiddenChatView = false
             }
         } onFailure: { (error) in
-            print("------- Agent ALREADY created")
+            print(error)
+            self.signupError = error
+            self.isShowingSignupError = true
         }
         
     }

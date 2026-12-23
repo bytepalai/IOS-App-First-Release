@@ -29,14 +29,11 @@ class ProductsStore : ObservableObject {
     
     func initializeProducts(){
         IAPManager.shared.startWith(arrayOfIds: [subscription_1, subscription_2, subscription_3], sharedSecret: shared_secret) { products in
-            self.products = products
-            
-            let temp = self.products[0]
-            self.products[0] = self.products[2]
-            let temp2 = self.products[1]
-            self.products[1] = temp
-            self.products[2] = temp2
-            
+            // Premium first. Sorting by id because Apple can return less than 3 products, and it was crashing here
+            let order = [subscription_3, subscription_1, subscription_2]
+            self.products = products.sorted {
+                (order.firstIndex(of: $0.productIdentifier) ?? order.count) < (order.firstIndex(of: $1.productIdentifier) ?? order.count)
+            }
         }
     }
 }

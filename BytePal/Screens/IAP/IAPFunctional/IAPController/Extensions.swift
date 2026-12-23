@@ -34,29 +34,29 @@ extension SKProduct {
         }
     }
     
+    // Price of the App Store with its period, for example "$1.99/month"
     func localizedPrice() -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .currency
         formatter.locale = priceLocale
-        let text = formatter.string(from: price)
-        let period = subscriptionPeriod!.unit
+        let text = formatter.string(from: price) ?? "\(price)"
+        // A product that is not a subscription has no period
+        guard let period = subscriptionPeriod else { return text }
         var periodString = ""
-        switch period {
+        switch period.unit {
         case .day:
             periodString = "day"
-        case .month: 
+        case .month:
             periodString = "month"
         case .week:
             periodString = "week"
         case .year:
             periodString = "year"
-        default:
-            break
+        @unknown default:
+            return text
         }
-        let unitCount = subscriptionPeriod!.numberOfUnits
-        let unitString = unitCount == 1 ? periodString : "\(unitCount) \(periodString)s"
-        return text!
-        //return (text ?? "") + "\nper \(unitString)"
+        let unitString = period.numberOfUnits == 1 ? periodString : "\(period.numberOfUnits) \(periodString)s"
+        return text + "/" + unitString
     }
 
 }
