@@ -1,0 +1,9 @@
+# Secrets of the app, see BytePal/Config/Secrets.xcconfig.example
+BytePal/Config/Secrets.xcconfig
+# Certificates
+*.p12
+
+# Files that Xcode and macOS make again
+build/
+xcuserdata/
+.DS_Store
