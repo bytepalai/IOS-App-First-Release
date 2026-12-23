@@ -6,15 +6,20 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Finds the model of the phone from its code, to adapt the size of the screens. The list stops at the iPhone 12 (2020)
 import Foundation
 import UIKit
 import SwiftUI
 
+// Shared object with the size group of the phone
 class DeviceInfo: ObservableObject {
+    // Stays on this error text for every phone after the iPhone 12
     @Published var deviceSizeGroup: String = "Error: Device group size unique identifier not set"
     
+    // Only CompanyLogo and UpgradeButtonOnly call it, and the result is not read by any view
     // set device size group
     func setDeviceGroup() {
+        // Phones with the same screen size in points share a group
         switch UIDevice().type {
             case .iPhone12ProMax:
                 print("428 x 926: .iPhone12ProMax")
@@ -34,12 +39,14 @@ class DeviceInfo: ObservableObject {
             case .iPhone6S:
                 print("375 x 667: .iPhone6S")
                 self.deviceSizeGroup = "iPhone6SDeviceGroup"
+            // iPhone SE, 7, 8 and all the new phones end here and keep the error text
             default:
                 print("default")
         }
     }
 }
 
+// Every model known by the app
 public enum Model : String {
 
 //Simulator
@@ -136,9 +143,12 @@ unrecognized       = "?unrecognized?"
 // MARK: UIDevice extensions
 // #-#-#-#-#-#-#-#-#-#-#-#-#
 
+// Adds UIDevice().type
 public extension UIDevice {
 
+// Returns the model of the phone, or unrecognized when the code is not in the list
 var type: Model {
+    // Asking the system for the machine code, for example iPhone13,2
     var systemInfo = utsname()
     uname(&systemInfo)
     let modelCode = withUnsafePointer(to: &systemInfo.machine) {
@@ -147,6 +157,7 @@ var type: Model {
         }
     }
 
+    // Machine code to model. A new phone needs a line here and a case in Model
     let modelMap : [String: Model] = [
 
         //Simulator
@@ -307,7 +318,9 @@ var type: Model {
         "AppleTV6,2" : .AppleTV_4K
     ]
 
+    // Reading the model from the code
     if let model = modelMap[String.init(validatingUTF8: modelCode!)!] {
+        // On the simulator the code is the one of the Mac, the simulated phone is in this variable. An Apple Silicon Mac returns arm64 which is not in the list
         if model == .simulator {
             if let simModelCode = ProcessInfo().environment["SIMULATOR_MODEL_IDENTIFIER"] {
                 if let simModel = modelMap[String.init(validatingUTF8: simModelCode)!] {
@@ -317,6 +330,7 @@ var type: Model {
         }
         return model
     }
+    // New phone
     return Model.unrecognized
   }
 }
