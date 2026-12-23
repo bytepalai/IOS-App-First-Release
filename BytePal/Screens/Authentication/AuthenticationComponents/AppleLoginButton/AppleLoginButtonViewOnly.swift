@@ -6,9 +6,11 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Look of the Apple button without the login, for the Xcode previews
 import UIKit
 import SwiftUI
 
+// Round button with the Apple logo
 struct AppleLoginButtonViewOnly: View {
 
     var body: some View {
@@ -27,6 +29,7 @@ struct AppleLoginButtonViewOnly: View {
     
 }
 
+// Preview in Xcode
 struct AppleLoginButtonViewOnly_Previews: PreviewProvider {
     static var previews: some View {
         AppleLoginButtonViewOnly()

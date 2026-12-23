@@ -6,9 +6,11 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// White login button, used by LoginView
 import SwiftUI
 
 // LoginButtonView (height: 9%)
+// Only the look, the action is in LoginView
 struct LoginButtonView: View {
     
     // Arguments
@@ -23,6 +25,7 @@ struct LoginButtonView: View {
             .cornerRadius(15)
             .shadow(color: convertHextoRGB(hexColor: "888888").opacity(app_settings.shadow), radius: 6, x: 1, y: 3)
             .background(
+                // Two rounded rectangles with a shadow on each side
                 ZStack{
                     
                     RoundedRectangle(cornerRadius: 30, style: .continuous)
@@ -40,6 +43,7 @@ struct LoginButtonView: View {
     }
 }
 
+// Preview in Xcode
 struct LoginButtonView_Previews: PreviewProvider {
     static var previews: some View {
         LoginButtonView(

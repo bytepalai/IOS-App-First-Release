@@ -6,11 +6,13 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Google button of the login screen. The answer of Google goes to GoogleDelegate in LoginController.swift
 import SwiftUI
 import CoreData
 import GoogleSignIn
 
 // GoogleLoginButton (height: 7%)
+// Shows the terms first, then opens the Google login
 struct GoogleLoginButton: View {
     
     // Arguments
@@ -19,7 +21,9 @@ struct GoogleLoginButton: View {
     @Binding var isHiddenChatView: Bool
     
     // Core Data
+    // Never set
     var container: NSPersistentContainer!
+    // User and messages saved on the phone
     @FetchRequest(entity: User.entity(), sortDescriptors: []) var UserInformationCoreDataRead: FetchedResults<User>
     @FetchRequest(entity: Message.entity(), sortDescriptors: []) var MessagesCoreDataRead: FetchedResults<Message>
     @Environment(\.managedObjectContext) var moc
@@ -33,6 +37,7 @@ struct GoogleLoginButton: View {
     @State var isCurrentUserLoadServer = true
     @State var isPresentingTermsPopUp = false
     
+    // Round button with the G
     var body: some View {
         VStack {
                 
@@ -50,6 +55,7 @@ struct GoogleLoginButton: View {
                     )
                         .padding([.leading, .trailing], (width ?? CGFloat(100))*0.04)
             }
+            // Terms popup, the login starts with Continue
             .actionSheet(isPresented: $isPresentingTermsPopUp, content: {
                         ActionSheet(title: Text("Terms of Use"), message: Text("By clicking continue you are agree to terms of use (EULA)."), buttons: [.destructive(Text("Terms of Use"), action: {
                             Utilities.openLink(urlString: links.termsOfUse)
@@ -59,6 +65,7 @@ struct GoogleLoginButton: View {
                         }),
                         .cancel(Text("Cancel"))])
                     })
+             // Already logged in with Google when the button appears, going directly to the chat
              .onAppear(perform: {
                 if(GIDSignIn.sharedInstance()?.currentUser != nil){
                                         
@@ -66,9 +73,11 @@ struct GoogleLoginButton: View {
                     if self.googleDelegate.userID != "" {
                         
                         // Init IAP
+                        // Loads the subscriptions of the App Store
                         IAPManager.shared.initIAP(userID: self.googleDelegate.userID)
                         
                         // Save user information to cache
+                        // No user saved yet
                         if UserInformationCoreDataRead.count == 0 {
                             // Is not logged in
                             let userInformationCoreDataWrite: User = User(context: self.moc)
@@ -79,6 +88,7 @@ struct GoogleLoginButton: View {
                             DispatchQueue.main.async {
                                 try? self.moc.save()
                             }
+                        // A logged out user is saved, replacing it
                         } else if UserInformationCoreDataRead.count > 0 && UserInformationCoreDataRead[0].isLoggedIn == false {
                             // Is logged (After termination)
                             
@@ -95,6 +105,7 @@ struct GoogleLoginButton: View {
                                 try? self.moc.save()
                             }
                             
+                            // Same save a second time
                             DispatchQueue.main.async {
                                 try? self.moc.save()
                             }
@@ -108,6 +119,7 @@ struct GoogleLoginButton: View {
                         self.userInformation.fullName = self.googleDelegate.givenName + " " + self.googleDelegate.familyName
 
                         // Load messages
+                        // Loading the history of the server
                         DispatchQueue.main.async {
                             self.updateMessageHistoryServer(userID: self.googleDelegate.userID)
                         }
@@ -120,10 +132,12 @@ struct GoogleLoginButton: View {
         }
     }
     
+    // Opens the Google page
     func signInWithGoogle() {
         GIDSignIn.sharedInstance()?.signIn()
     }
 
+    // Creates the agent on the server, not called here because GoogleDelegate does it
     func createAgent(id: String) {
         try? APIViewModel.shared.create_agent(user_id: id, onSuccess: {
             DispatchQueue.main.async {
@@ -135,13 +149,16 @@ struct GoogleLoginButton: View {
     }
 
     
+    // Replaces the messages on the screen with the history of the server
     func updateMessageHistoryServer(userID: String) {
         // Clear message cache
+        // Deleting the messages saved on the phone
         for message in MessagesCoreDataRead {
             moc.delete(message)
         }
         try? self.moc.save()
         // Get messages from server
+        // Blocks the main thread until the answer
         guard let history = self.messages.getHistory(userID: userID) else {return}
         // Load messages
         for message in history {
@@ -149,6 +166,7 @@ struct GoogleLoginButton: View {
         }
     }
 
+    // Adds one message of the server. type is "bot" for the chatbot
     func loadMessageServer(message: [String: String]) {
         // Load messages into RAM
         let isCurrentUser = (message["type"] as? String) == "bot" ? false : true
@@ -157,6 +175,7 @@ struct GoogleLoginButton: View {
         }
 
         //  Toggle the user type
+        // Not used after
         isCurrentUserLoadServer.toggle()
     }
 

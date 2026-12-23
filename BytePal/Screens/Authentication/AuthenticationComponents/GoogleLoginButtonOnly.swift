@@ -6,9 +6,11 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Look of the Google button without the login, for the Xcode previews
 import SwiftUI
 
 // GoogleLoginButton (height: 7%)
+// Round button with the G
 struct GoogleLoginButtonOnly: View {
     
     // Arguments
@@ -36,6 +38,7 @@ struct GoogleLoginButtonOnly: View {
         }
     }
 }
+// Preview in Xcode
 struct GoogleLoginButtonOnly_Previews: PreviewProvider {
     static var previews: some View {
         GoogleLoginButtonOnly(

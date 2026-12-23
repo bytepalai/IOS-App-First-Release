@@ -6,9 +6,11 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Email button of the login screen, it opens the signup
 import SwiftUI
 
 // PersonalLoginButton (height: 7%)
+// Hides the login form and shows the signup form
 struct PersonalLoginButton: View {
     
     // Arguments
@@ -17,11 +19,13 @@ struct PersonalLoginButton: View {
     @Binding var isHiddenChatView: Bool
     @Binding var isHiddenSignupView: Bool
     
+    // Not used here
     // Environment Object
     @EnvironmentObject var messages: Messages
     @EnvironmentObject var userInformation: UserInformation
     @EnvironmentObject var googleDelegate: GoogleDelegate
     
+    // Round button with the envelope
     var body: some View {
         Button(action: {
             self.isHiddenLoginView = true

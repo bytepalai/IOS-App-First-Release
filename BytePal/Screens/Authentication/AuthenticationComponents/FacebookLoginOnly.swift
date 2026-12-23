@@ -6,9 +6,11 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Look of the Facebook button without the login, for the Xcode previews
 import SwiftUI
 
 // FacebookLoginButton (height: 7%)
+// Round button with the f
 struct FacebookLoginButtonOnly: View {
     var width: CGFloat?
     var height: CGFloat?
@@ -34,6 +36,7 @@ struct FacebookLoginButtonOnly: View {
 }
 
 
+// Preview in Xcode
 struct FacebookLoginButtonOnly_Previews: PreviewProvider {
     static var previews: some View {
         FacebookLoginButtonOnly(

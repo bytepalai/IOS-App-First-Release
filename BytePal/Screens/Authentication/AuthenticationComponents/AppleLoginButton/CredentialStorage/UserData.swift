@@ -6,6 +6,7 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// User returned by Apple at the first login. Comes from a tutorial
 import Foundation
 
 /// Represents the details about the user which were provided during initial registration.
