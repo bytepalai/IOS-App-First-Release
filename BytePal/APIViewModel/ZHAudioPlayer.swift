@@ -6,17 +6,23 @@
 //  Copyright © 2021 DevStudio. All rights reserved.
 //
 
+// Sound player that can play several files at the same time. Not used, the chat plays the voice with Sounds in PlayWav.swift
 import AVFoundation
 
+// Use ZHAudio.sharedInstance
 class ZHAudio: NSObject, AVAudioPlayerDelegate {
     
     static let sharedInstance = ZHAudio()
     
+    // Private so there is only one player object
     private override init() {}
     
+    // One player per file, kept so the second play is faster
     var players = [NSURL:AVAudioPlayer]()
+    // Extra players when the same file is played twice at once
     var duplicatePlayers = [AVAudioPlayer]()
     
+    // Plays the file at this path. Creates a player the first time and reuses it after
     func playSound (soundFilePath: String){
         
         let soundFileNameURL = NSURL(fileURLWithPath: soundFilePath)
@@ -52,31 +58,37 @@ class ZHAudio: NSObject, AVAudioPlayerDelegate {
     }
     
     
+    // Plays all the files at the same time
     func playSounds(soundFileNames: [String]){
         for soundFileName in soundFileNames {
             playSound(soundFilePath: soundFileName)
         }
     }
     
+    // Same thing with the files given one by one
     func playSounds(soundFileNames: String...){
         for soundFileName in soundFileNames {
             playSound(soundFilePath: soundFileName)
         }
     }
     
+    // Plays the files one after the other, withDelay seconds between two starts
     func playSounds(soundFileNames: [String], withDelay: Double) { //withDelay is in seconds
         for (index, soundFileName) in soundFileNames.enumerated() {
             let delay = withDelay*Double(index)
+            // The timer calls playSoundNotification with the file name
             let _ = Timer.scheduledTimer(timeInterval: delay, target: self, selector: #selector(self.playSoundNotification(notification:)), userInfo: ["fileName":soundFileName], repeats: false)
         }
     }
     
+    // Called by the timer above. It receives the Timer and not a NSNotification, both have a userInfo
     @objc func playSoundNotification(notification: NSNotification) {
         if let soundFileName = notification.userInfo?["fileName"] as? String {
             playSound(soundFilePath: soundFileName)
         }
     }
     
+    // Called by IOS when a sound ends, frees the extra player
     func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         guard let index = duplicatePlayers.index(of: player) else {return}
         duplicatePlayers.remove(at: index)
