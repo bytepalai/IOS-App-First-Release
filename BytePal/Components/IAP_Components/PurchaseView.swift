@@ -21,6 +21,11 @@ struct PurchaseView : View {
     
     // States
     @State private var isDisabled : Bool = false
+    @State private var message : String = ""
+    @State private var isShowingMessage : Bool = false
+    
+    // Draws the screen again when the products arrive after it is open
+    @ObservedObject private var store = ProductsStore.shared
 
     var body: some View {
         GeometryReader { geometry in
@@ -62,6 +67,9 @@ struct PurchaseView : View {
                 .background(convertHextoRGB(hexColor:"ebf6f5"))
                 .frame(width : UIScreen.main.bounds.size.width)
             }.disabled(self.isDisabled)
+                .alert(isPresented: $isShowingMessage) {
+                    Alert(title: Text(self.message))
+                }
         }
             .navigationBarTitle("")
             .navigationBarHidden(true)
@@ -156,6 +164,13 @@ struct PurchaseView : View {
 
     //MARK:- Actions
 
+    // Tells why nothing happened. An error of Apple when the user cancelled is not shown
+    private func show(_ error: Error?) {
+        guard let error = error, (error as? SKError)?.code != .paymentCancelled else { return }
+        self.message = error.localizedDescription
+        self.isShowingMessage = true
+    }
+
     func restorePurchases(){
 
         IAPManager.shared.restorePurchases(success: {
@@ -164,6 +179,7 @@ struct PurchaseView : View {
             self.dismiss()
 
         }) { (error) in
+            self.show(error)
             self.isDisabled = false
             ProductsStore.shared.handleUpdateStore()
 
@@ -190,6 +206,7 @@ struct PurchaseView : View {
             ProductsStore.shared.handleUpdateStore()
             self.dismiss()
         }) { (error) in
+            self.show(error)
             self.isDisabled = false
             ProductsStore.shared.handleUpdateStore()
         }

@@ -25,12 +25,9 @@ struct PurchaseButton : View {
         Button(action: {
             
             self.block()
-            print("price is", self.product.localizedPrice())
-            print(self.product.localizedPrice())
-           
         }) {
             
-            IAPCard(identifier: String(self.product.productIdentifier))
+            IAPCard(identifier: String(self.product.productIdentifier), price: self.product.localizedPrice())
             
             }
 //        .shadow(color: convertHextoRGB(hexColor: "000000").opacity(0.48), radius: 3, x: 3, y: 6)

@@ -14,6 +14,8 @@ struct IAPCard: View {
     
     // Arguments
     var identifier: String
+    // Price of the App Store in the money of the user. The written one is only for the preview
+    var price: String? = nil
     
     var body: some View {
         
@@ -37,7 +39,7 @@ struct IAPCard: View {
                             .font(.system(size: 16))
                             .fontWeight(.bold)
                             .foregroundColor(.primary)
-                        Text(MAPIAP[identifier]![2])
+                        Text(price ?? MAPIAP[identifier]![2])
                             .font(.headline)
                             .fontWeight(.black)
                             .foregroundColor(.secondary)
