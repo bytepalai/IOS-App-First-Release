@@ -6,8 +6,10 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Same look as NavigationBar but without actions, for the Xcode previews
 import SwiftUI
 
+// The 3 icons, nothing happens on a tap
 struct NavigationBarOnly: View {
     var width: CGFloat
     var height: CGFloat
@@ -39,6 +41,7 @@ struct NavigationBarOnly: View {
     }
 }
 
+// Preview in Xcode
 struct NavigationBarOnly_Previews: PreviewProvider {
     static var previews: some View {
         NavigationBarOnly(width: CGFloat(414), height: CGFloat(105), color: Color(UIColor.systemGray3))

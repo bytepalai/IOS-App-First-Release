@@ -10,6 +10,7 @@ import SwiftUI
 
 // LargeLogo (height: 41%)
 // This is the logo used on the Login View
+// width is not used, height only sets the space around the logo
 struct LargeLogo: View {
     
     // Arguments
@@ -49,6 +50,7 @@ struct LargeLogo: View {
     }
 }
 
+// Preview in Xcode
 struct LargeLogo_Previews: PreviewProvider {
     static var previews: some View {
         LargeLogo(

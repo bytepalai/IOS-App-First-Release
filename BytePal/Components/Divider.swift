@@ -6,8 +6,10 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Line between two parts of a screen
 import SwiftUI
 
+// length and width in points, width is the thickness of the line
 struct DividerCustom: View {
     
     // Arguments
@@ -34,6 +36,7 @@ struct DividerCustom: View {
     }
 }
 
+// Preview in Xcode, it shows the Divider of SwiftUI and not DividerCustom
 struct Divider_Previews: PreviewProvider {
     static var previews: some View {
         Divider()

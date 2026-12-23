@@ -5,9 +5,11 @@
 //  Created by Heshan Yodagama on 10/12/20.
 //
 
+// Text field with a title. Not compiled in the app
 import SwiftUI
 
 
+// title is above the field, text is where the value goes
 struct BytePalTextFieldView: View {
     
     var title: String
@@ -35,6 +37,7 @@ struct BytePalTextFieldView: View {
 }
 
 
+// Preview in Xcode
 struct BytePalTextFieldView_Previews: PreviewProvider {
     @State static var text = ""
     
@@ -44,6 +47,7 @@ struct BytePalTextFieldView_Previews: PreviewProvider {
     }
 }
 
+// Same name as in TransparentRoundedBackgroundView.swift, adding this file to the target gives a duplicate error
 struct TransparentRoundedBackgroundView: View {
     var cornerRadius: CGFloat
     var body: some View {

@@ -5,8 +5,10 @@
 //  Created by Heshan Yodagama on 10/11/20.
 //
 
+// Green button with a disabled state. Not compiled in the app
 import SwiftUI
 
+// buttonTitle is the text, dissabled turns it gray, buttonTapped runs on a tap
 struct BytePalButton: View {
     
     var buttonTitle: String
@@ -37,6 +39,7 @@ struct BytePalButton: View {
     private let buttonHeight: CGFloat = 60
 }
 
+// Preview in Xcode
 struct BytePalButton_Previews: PreviewProvider {
     
     static var previews: some View {

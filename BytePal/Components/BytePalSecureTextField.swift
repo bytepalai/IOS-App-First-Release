@@ -5,8 +5,10 @@
 //  Created by Heshan Yodagama on 10/12/20.
 //
 
+// Password field with a title. Not compiled in the app, SignupView writes the same thing directly
 import SwiftUI
 
+// title is above the field, text is where the password goes
 struct BytePalSecureTextField: View {
     
     var title: String
@@ -33,6 +35,7 @@ struct BytePalSecureTextField: View {
     let viewHeight: CGFloat = 75
 }
 
+// Preview in Xcode
 struct BytePalSecureTextField_Previews: PreviewProvider {
     
     @State static var text = ""

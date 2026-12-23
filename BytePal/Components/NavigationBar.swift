@@ -6,8 +6,10 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Bar at the bottom with home, chat and account. Shown on the 3 main screens
 import SwiftUI
 
+// Changes the screen by setting which view is hidden, only one of the three is false at a time
 struct NavigationBar: View {
     
     // Arguments
@@ -79,6 +81,7 @@ struct NavigationBar: View {
     }
 }
 
+// Preview in Xcode, not the real bar
 struct Navigation_Previews: PreviewProvider {
     static var previews: some View {
         /*@START_MENU_TOKEN@*/Text("Hello, World!")/*@END_MENU_TOKEN@*/
