@@ -9,6 +9,7 @@
 import UIKit
 import SwiftUI
 import GoogleSignIn
+import FBSDKCoreKit
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
@@ -48,17 +49,23 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // Use a UIHostingController as window root view controller.
         if let windowScene = scene as? UIWindowScene {
             let window = UIWindow(windowScene: windowScene)
+            // The Apple login needs the window to show its popup
             window.overrideUserInterfaceStyle = .light
-            window.rootViewController = UIHostingController(rootView: contentView)
-            
-            // Set presentingViewControll to rootViewController
-            GIDSignIn.sharedInstance().presentingViewController = window.rootViewController
+            window.rootViewController = UIHostingController(rootView: contentView.environment(\.window, window))
             
             self.window = window
             window.makeKeyAndVisible()
         }
     }
     
+    // The Google and Facebook apps come back here after a login
+    func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+        guard let url = URLContexts.first?.url else { return }
+        if !GIDSignIn.sharedInstance.handle(url) {
+            _ = ApplicationDelegate.shared.application(UIApplication.shared, open: url, sourceApplication: nil, annotation: nil)
+        }
+    }
+
     func sceneDidDisconnect(_ scene: UIScene) {
         // Called as the scene is being released by the system.
         // This occurs shortly after the scene enters the background, or when its session is discarded.

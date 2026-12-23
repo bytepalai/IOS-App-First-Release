@@ -8,6 +8,7 @@
 
 import Foundation
 
+// Every path calls onSuccess or onFailure, if not the screen waits forever. The answers are not printed because they hold the user_id
 class APIViewModel: NSObject {
     static let shared = APIViewModel()
     
@@ -39,10 +40,9 @@ class APIViewModel: NSObject {
                 switch statusCode {
                 case 200:
                     do {
-                        guard let response = try moyaResponse.mapJSON() as? [String:Any] else {return}
-                        print(response)
-                        guard let id = response["user_id"] as? String else {return}
-                        UserDefaults.standard.setValue(id, forKey: "user_id")
+                        guard let response = try moyaResponse.mapJSON() as? [String:Any] else {onFailure("Something went wrong"); return}
+                        guard let id = response["user_id"] as? String else {onFailure("Something went wrong"); return}
+                        UserIDStore.save(id)
                         UserDefaults.standard.setValue(true, forKey: "is_login")
                         onSuccess(id)
                     } catch {
@@ -85,10 +85,9 @@ class APIViewModel: NSObject {
                 switch statusCode {
                 case 200:
                     do {
-                        guard let response = try moyaResponse.mapJSON() as? [String:Any] else {return}
-                        print(response)
-                        guard let id = response["user_id"] as? String else {return}
-                        UserDefaults.standard.setValue(id, forKey: "user_id")
+                        guard let response = try moyaResponse.mapJSON() as? [String:Any] else {onFailure("Something went wrong"); return}
+                        guard let id = response["user_id"] as? String else {onFailure("Something went wrong"); return}
+                        UserIDStore.save(id)
                         onSuccess(id)
                     } catch {
                         onFailure("already_exist")
@@ -124,8 +123,7 @@ class APIViewModel: NSObject {
                 switch statusCode {
                 case 200:
                     do {
-                        let response = try moyaResponse.mapString()
-                        print(response)
+                        let _ = try moyaResponse.mapString()
                         UserDefaults.standard.setValue(true, forKey: "is_login")
                         onSuccess()
                     } catch {
@@ -158,7 +156,7 @@ class APIViewModel: NSObject {
      - Returns: Nothing.
      */
     func sendMessage(text: String, type: String, onSuccess: @escaping () -> Void, onFailure: @escaping (_ error: String) -> Void) {
-        let id = UserDefaults.standard.string(forKey: "user_id") ?? ""
+        let id = UserIDStore.read() ?? ""
         
         MoyaApiManager.shared.provider.request(.interact(user_id: id, text: text, type: type)) { (result) in
             switch result {
@@ -201,7 +199,7 @@ class APIViewModel: NSObject {
      - Returns: Nothing.
      */
     func historyMessage(onSuccess: @escaping () -> Void, onFailure: @escaping (_ error: String) -> Void) {
-        let id = UserDefaults.standard.string(forKey: "user_id") ?? ""
+        let id = UserIDStore.read() ?? ""
         
         MoyaApiManager.shared.provider.request(.history(user_id: id)) { (result) in
             switch result {
@@ -244,10 +242,9 @@ class APIViewModel: NSObject {
      - Returns: Nothing.
      */
     func imageInteract(imageData: Data?, onSuccess: @escaping (_ message: String) -> Void, onFailure: @escaping (_ error: String) -> Void) {
-        let id = UserDefaults.standard.string(forKey: "user_id") ?? ""
+        let id = UserIDStore.read() ?? ""
         let params: [String: Any] = ["personality": "Happy",
                                      "user_id": id]
-        print(params)
         MoyaApiManager.shared.provider.request(.imageInteract(image: imageData, params: params)) { (result) in
             switch result {
                 
@@ -256,9 +253,8 @@ class APIViewModel: NSObject {
                 switch statusCode {
                 case 200:
                     do {
-                        guard let response = try moyaResponse.mapJSON() as? [String:Any] else {return}
-                        print(response)
-                        guard let message = response["caption"] as? String else {return}
+                        guard let response = try moyaResponse.mapJSON() as? [String:Any] else {onFailure("Something went wrong"); return}
+                        guard let message = response["caption"] as? String else {onFailure("Something went wrong"); return}
                         onSuccess(message)
                     } catch {
                         onFailure("Something went wrong")
@@ -296,7 +292,7 @@ class APIViewModel: NSObject {
      - Returns: Nothing.
      */
     func sendEmoji(text: String, onSuccess: @escaping (_ message: String) -> Void, onFailure: @escaping (_ error: String) -> Void) {
-        let id = UserDefaults.standard.string(forKey: "user_id") ?? ""
+        let id = UserIDStore.read() ?? ""
         MoyaApiManager.shared.provider.request(.emoji(text: text, user_id: id)) { (result) in
             switch result {
                 
@@ -305,9 +301,8 @@ class APIViewModel: NSObject {
                 switch statusCode {
                 case 200:
                     do {
-                        guard let response = try moyaResponse.mapJSON() as? [String:Any] else {return}
-                        print(response)
-                        guard let message = response["emoji"] as? String else {return}
+                        guard let response = try moyaResponse.mapJSON() as? [String:Any] else {onFailure("Something went wrong"); return}
+                        guard let message = response["emoji"] as? String else {onFailure("Something went wrong"); return}
                         onSuccess(message)
                     } catch {
                         onFailure("Something went wrong")
@@ -345,7 +340,7 @@ class APIViewModel: NSObject {
      - Returns: Nothing.
      */
     func reportMessage(message: String, onSuccess: (() -> Void)? = nil, onFailure: ((_ error: String) -> Void)? = nil) {
-        let id = UserDefaults.standard.string(forKey: "user_id") ?? ""
+        let id = UserIDStore.read() ?? ""
         MoyaApiManager.shared.provider.request(.reportMessage(user_id: id, message: message)) { (result) in
             switch result {
             case let .success(moyaResponse):

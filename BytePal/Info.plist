@@ -47,6 +47,8 @@
 	<false/>
 	<key>FacebookDisplayName</key>
 	<string>BytePal</string>
+	<key>IAPSharedSecret</key>
+	<string>$(IAP_SHARED_SECRET)</string>
 	<key>LSApplicationCategoryType</key>
 	<string></string>
 	<key>LSApplicationQueriesSchemes</key>
@@ -61,7 +63,7 @@
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>
-		<true/>
+		<false/>
 	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>wants to access camera to capture images, AI will deep analyse images and provide you results related to image. You can revoke this permission anytime from your device's settings.</string>
@@ -90,14 +92,13 @@
 	</dict>
 	<key>UIBackgroundModes</key>
 	<array>
-		<string>fetch</string>
 		<string>remote-notification</string>
 	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>

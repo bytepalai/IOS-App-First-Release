@@ -13,20 +13,25 @@ import GoogleSignIn
 import PushNotifications
 import IQKeyboardManagerSwift
 
+// True while Xcode runs the unit tests
+let isTesting: Bool = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+
 @UIApplicationMain
-class AppDelegate: UIResponder, UIApplicationDelegate, GIDSignInDelegate  {
+class AppDelegate: UIResponder, UIApplicationDelegate {
     
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         
-        IQKeyboardManager.shared.enable = true
-        IQKeyboardManager.shared.shouldShowToolbarPlaceholder = false
+        IQKeyboardManager.shared.isEnabled = true
         
-        let result = self.pushNotifications.start(instanceId: "9400f4c9-0860-409a-b5ea-7273af4abe98")
-        let result2 = self.pushNotifications.registerForRemoteNotifications()
+        // The tests start the app without Pusher and Facebook
+        if isTesting { return true }
+        self.pushNotifications.start(instanceId: "9400f4c9-0860-409a-b5ea-7273af4abe98")
+        self.pushNotifications.registerForRemoteNotifications()
         try? self.pushNotifications.addDeviceInterest(interest: "hello")
         
-        GIDSignIn.sharedInstance().clientID = "538409691185-2989m2apfi9memflavoeph5s8q25r25n.apps.googleusercontent.com"
-        GIDSignIn.sharedInstance().delegate = googleDelegate
+        GIDSignIn.sharedInstance.configuration = GIDConfiguration(clientID: "538409691185-2989m2apfi9memflavoeph5s8q25r25n.apps.googleusercontent.com")
+        // Without this call Facebook does not know its app id
+        ApplicationDelegate.shared.application(application, didFinishLaunchingWithOptions: launchOptions)
         return true
     }
     
@@ -48,65 +53,16 @@ class AppDelegate: UIResponder, UIApplicationDelegate, GIDSignInDelegate  {
 
     func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any], fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
         self.pushNotifications.handleNotification(userInfo: userInfo)
+        // IOS slows down the background pushes of an app that never calls this
+        completionHandler(.noData)
     }
     
     // Define Google Sign Controller
     
     let googleDelegate: GoogleDelegate = GoogleDelegate()
     
-    func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey : Any]) -> Bool {
-        return GIDSignIn.sharedInstance().handle(url)
-    }
-    
-    func sign(_ signIn: GIDSignIn!, didSignInFor user: GIDGoogleUser!,
-              withError error: Error!) {
-      if let error = error {
-        if (error as NSError).code == GIDSignInErrorCode.hasNoAuthInKeychain.rawValue {
-          print("The user has not signed in before or they have since signed out.")
-        } else {
-          print("\(error.localizedDescription)")
-        }
-        // [START_EXCLUDE silent]
-        NotificationCenter.default.post(
-          name: Notification.Name(rawValue: "ToggleAuthUINotification"), object: nil, userInfo: nil)
-        // [END_EXCLUDE]
-        return
-      }
-      // Perform any operations on signed in user here.
-        let idToken = user.authentication.idToken ?? "" // Safe to send to the server
-      let fullName = user.profile.name ?? ""          // full name
-      let givenName = user.profile.givenName  ?? ""
-      let familyName = user.profile.familyName  ?? ""
-      let email = user.profile.email  ?? ""
-        
-      // [START_EXCLUDE]
-
-      // Get userID BytePal API
-        BytePalAuth.googleLogin(id: idToken, email: email, givenName: givenName, familyName: familyName) { (userID) in
-            UserDefaults.standard.setValue(email, forKey: "user_email")
-            UserDefaults.standard.setValue(userID, forKey: "user_id")
-            NotificationCenter.default.post(
-              name: Notification.Name(rawValue: "ToggleAuthUINotification"),
-              object: nil,
-              userInfo: ["statusText": "Signed in user:\n\(fullName)"])
-        } onFailure: { (e) in
-            print(e)
-        }
-
-    }
-    // [END signin_handler]
-    
-    func signIn(signIn: GIDSignIn!, didSignInForUser user: GIDGoogleUser!,
-      withError error: NSError!) {
-        if (error == nil) {
-          print("Callback Success!!!")
-        } else {
-            print("\(error.localizedDescription)")
-        }
-    }
-    
     func applicationWillTerminate(_ application: UIApplication) {
-      //IAPManager.shared.stopObserving()
+      IAPManager.shared.stopObserving()
     }
 
     // MARK: UISceneSession Lifecycle
