@@ -18,6 +18,9 @@ class AppleLoginDelegateBP: NSObject, ObservableObject {
     // Personal defined closure
     private let userData: ([String]) -> Void
     
+    // Called when Apple refused the login, not when the user closed the page
+    private let onFailure: () -> Void
+    
     // Constants
     let numSharedDataVar: Int = 5
     
@@ -28,8 +31,9 @@ class AppleLoginDelegateBP: NSObject, ObservableObject {
     @Published var userIdentifier: String = ""
     @Published var signedIn: Bool = false
     
-    init(window: UIWindow?, data: @escaping([String]) -> Void) {
+    init(window: UIWindow?, onFailure: @escaping () -> Void, data: @escaping([String]) -> Void) {
         self.window = window
+        self.onFailure = onFailure
         self.userData = data
   }
 }
@@ -47,9 +51,10 @@ extension AppleLoginDelegateBP: ASAuthorizationControllerDelegate {
     
     var userDataArray: [String] = [String]()
     
+    // Apple can return no first or last name, it was crashing here
     self.email = String(userInformationApple.email)
-    self.givenName = String(userInformationApple.name.givenName!)
-    self.familyName = String(userInformationApple.name.familyName!)
+    self.givenName = userInformationApple.name.givenName ?? ""
+    self.familyName = userInformationApple.name.familyName ?? ""
     self.userIdentifier = String(userInformationApple.identifier)
     
     // 3
@@ -146,6 +151,10 @@ extension AppleLoginDelegateBP: ASAuthorizationControllerDelegate {
   
   func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
     // Handle error.
+    print("Apple login failed: \(error.localizedDescription)")
+    if (error as? ASAuthorizationError)?.code != .canceled {
+      self.onFailure()
+    }
   }
 
     
@@ -153,6 +162,7 @@ extension AppleLoginDelegateBP: ASAuthorizationControllerDelegate {
 
 extension AppleLoginDelegateBP: ASAuthorizationControllerPresentationContextProviding {
   func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
-    return self.window
+    // Any window is better than a crash when the view did not give one
+    return self.window ?? UIApplication.shared.windows.first ?? UIWindow()
   }
 }

@@ -35,8 +35,10 @@ struct AppleLoginButton: View {
     
     // States
     @State private var appleSignInDelegates: AppleLoginDelegateBP! = nil
-    @State var isCurrentUserLoadServer: Bool = true
     @State var isPresentingTermsPopUp = false
+    // Popup when the login did not work
+    @State var isShowingLoginError = false
+    @State var loginError: String = ""
 
     var body: some View {
         
@@ -49,6 +51,9 @@ struct AppleLoginButton: View {
                 .shadow(color: Color(UIColor.black).opacity(app_settings.shadow), radius: 6, x: 2, y: 2)
         })
         .buttonStyle(PlainButtonStyle())
+        .alert(isPresented: $isShowingLoginError, content: {
+            Alert(title: Text("Error"), message: Text(self.loginError), dismissButton: .default(Text("OK")))
+        })
         .onAppear {
             //                self.performExistingAccountSetupFlows()
         }
@@ -88,7 +93,7 @@ struct AppleLoginButton: View {
 
     private func performSignIn(using requests: [ASAuthorizationRequest]) {
 
-        appleSignInDelegates = AppleLoginDelegateBP(window: window) { data in
+        appleSignInDelegates = AppleLoginDelegateBP(window: window, onFailure: { self.showLoginError("Unable to login with Apple") }) { data in
             
             // Prase user information and sign in state
             let userInformationAppleSignIn: [String: String] = self.getUserInformationAppleSignIn(data: data)
@@ -105,8 +110,13 @@ struct AppleLoginButton: View {
         controller.performRequests()
     }
     
+    // Shows a popup above the Apple button
+    private func showLoginError(_ text: String) {
+        self.loginError = text
+        self.isShowingLoginError = true
+    }
+    
     private func getUserInformationAppleSignIn(data: [String]) -> [String: String] {
-        print("AppleLoginData: ", data)
         var userInformationAppleSignIn: [String: String] = [String: String]()
         
         if data.count == 2 {
@@ -127,7 +137,6 @@ struct AppleLoginButton: View {
 
             print("Error: the user infomration from Apple Server has nothing inside.")
             print("data length: \(data.count)")
-            print(data)
             
         }
         
@@ -175,7 +184,7 @@ struct AppleLoginButton: View {
             
         } else if isSignedIn == "false" &&  lengthUserInformaton == 2 {
             
-            print("Unsuccessful sign in")
+            self.showLoginError("Unable to login with Apple")
 
         } else {
             
@@ -185,65 +194,17 @@ struct AppleLoginButton: View {
         
     }
     
-    private func loadMessageHistoryCache(message: Message) {
-        
-        if message.id != nil {
-                self.messages.list.insert(["id": message.id ?? "", "content": message.content ?? "", "isCurrentUser": message.isCurrentUser], at: self.messages.list.startIndex)
-        } else {
-            print("Error: Unable to unwrap message ID. message = \(message) for /BytePal/Screens/Authentication/LoginView.swift")
-        }
-        
-    }
     
-    private func updateMessageHistoryServer(userID: String) {
-        print("----------- load SERVER (APPLELOGINBUTTONVIEW)")
-        
-        // Clear message cache
-        for message in MessagesCoreDataRead {
-            moc.delete(message)
-        }
-        try? self.moc.save()
-        
-        // Get messages from server
-        // Get messages from server
-        guard let history = self.messages.getHistory(userID: userID) else {
-            return
-        }
-        
-        // Load messages
-        for message in history {
-            self.loadMessageServer(message: message)
-        }
-    }
     
-    private func loadMessageServer(message: [String: String]) {
-        // Load messages into RAM
-        
-        let isCurrentUser = (message["type"] as? String) == "bot" ? false : true
-        print("-------- Message (Apple Login Button): \(message)")
-            self.messages.list.insert(["id": UUID(), "content": message["text"] ?? "Error can't unwrap message text", "isCurrentUser": isCurrentUser], at: self.messages.list.startIndex)
-        //  Toggle the user type
-        isCurrentUserLoadServer.toggle()
-    }
     
     // Make request to /signup endpoint when all user information si provided
     private func signupAppleLoginAllInformation (email: String, givenName: String, familyName: String, userIdentifier: String) {
         
-        let semaphore = DispatchSemaphore (value: 0)
-        let parameters = """
-        {
-            \"email\": \"\(email)\",
-            \"givenName\": \"\(givenName)\",
-            \"familyName\": \"\(familyName)\",
-            \"userIdentifier\": \"\(userIdentifier)\"
-        }
-        """
-        let postData = parameters.data(using: .utf8)
-
-        var request = URLRequest(url: URL(string: "\(API_HOSTNAME)/appleSignIn")!,timeoutInterval: Double.infinity)
+        
+        var request = URLRequest(url: URL(string: "\(API_HOSTNAME)/appleSignIn")!,timeoutInterval: 30)
         request.addValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpMethod = "POST"
-        request.httpBody = postData
+        request.httpBody = jsonBody(["email": email, "givenName": givenName, "familyName": familyName, "userIdentifier": userIdentifier])
     
         struct responseStruct: Decodable {
             var user_id: String
@@ -251,19 +212,25 @@ struct AppleLoginButton: View {
         
 
         let task = URLSession.shared.dataTask(with: request) { data, response, error in
+            // Core Data and the views can only be used on the main thread
+            DispatchQueue.main.async {
             guard let data = data else {
                 print(String(describing: error))
+                self.showLoginError("No Internet")
                 return
             }
             do {
-                if String(data: data, encoding: .utf8)! == "User Email already Exist" {
-                    print("---- Error email already exists")
+                if String(data: data, encoding: .utf8) == "User Email already Exist" {
+                    self.showLoginError("This email already has an account. Please use another login")
                 } else {
                     // Set user id
                     let reponseObject = try JSONDecoder().decode(responseStruct.self, from: data)
                     let userID: String = reponseObject.user_id
                     
-                    print("----- userID (signup): \(userID)")
+                    // Used by the image, emoji and report calls and by the next launch
+                    UserIDStore.save(userID)
+                    
+                    UserDefaults.standard.setValue(email, forKey: "user_email")
                     
                     // Init IAP
                     IAPManager.shared.initIAP(userID: userID)
@@ -273,11 +240,9 @@ struct AppleLoginButton: View {
                         // Is not logged in
 
                         let userInformationCoreDataWrite: User = User(context: self.moc)
-                        userInformationCoreDataWrite.id = userID
                         userInformationCoreDataWrite.email = email
                         userInformationCoreDataWrite.givenName = givenName
                         userInformationCoreDataWrite.familyName = familyName
-                        UserDefaults.standard.setValue(email, forKey: "user_email")
                         DispatchQueue.main.async {
                             try? self.moc.save()
                         }
@@ -289,7 +254,6 @@ struct AppleLoginButton: View {
                         }
 
                         let userInformationCoreDataWrite: User = User(context: self.moc)
-                        userInformationCoreDataWrite.id = userID
                         userInformationCoreDataWrite.email = email
                         userInformationCoreDataWrite.givenName = givenName
                         userInformationCoreDataWrite.familyName = familyName
@@ -308,22 +272,7 @@ struct AppleLoginButton: View {
                         self.userInformation.fullName = givenName + " " + familyName
                     }
                     
-                    // Write messages to RAM from server.
-                    NetworkStatus.checkNetworkStatus(completion: { netStat in
-                        
-                        if netStat["status"] == true {
-                            print("Loading messages from server ...")
-                            
-                            DispatchQueue.main.async {
-                                
-                                // Update messages
-                                self.updateMessageHistoryServer(userID: userID)
-                                
-                            }
-                            
-                        }
-                        
-                    })
+                    self.messages.loadHistory(userID: userID, moc: self.moc)
                     
                     // Go to chat view
                     self.isHiddenLoginView = false
@@ -338,28 +287,20 @@ struct AppleLoginButton: View {
                 }
             } catch {
                 print(error)
+                self.showLoginError("Unable to login with Apple")
             }
-            semaphore.signal()
+            }
         }
         task.resume()
-        semaphore.wait()
     }
     
     // Make request to /signup endpoint when only user identifer is provided
     private func signupAppleLoginOnlyIdentifier (userIdentifier: String) {
         
-        let semaphore = DispatchSemaphore (value: 0)
-        let parameters = """
-        {
-            \"userIdentifier\": \"\(userIdentifier)\"
-        }
-        """
-        let postData = parameters.data(using: .utf8)
-
-        var request = URLRequest(url: URL(string: "\(API_HOSTNAME)/appleSignIn")!,timeoutInterval: Double.infinity)
+        var request = URLRequest(url: URL(string: "\(API_HOSTNAME)/appleSignIn")!,timeoutInterval: 30)
         request.addValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpMethod = "POST"
-        request.httpBody = postData
+        request.httpBody = jsonBody(["userIdentifier": userIdentifier])
     
         struct responseStruct: Decodable {
             var user_id: String
@@ -367,19 +308,23 @@ struct AppleLoginButton: View {
         
 
         let task = URLSession.shared.dataTask(with: request) { data, response, error in
+            // Core Data and the views can only be used on the main thread
+            DispatchQueue.main.async {
             guard let data = data else {
                 print(String(describing: error))
+                self.showLoginError("No Internet")
                 return
             }
             do {
-                if String(data: data, encoding: .utf8)! == "User Email already Exist" {
-                    print("---- Error email already exists")
+                if String(data: data, encoding: .utf8) == "User Email already Exist" {
+                    self.showLoginError("This email already has an account. Please use another login")
                 } else {
                     // Set user id
                     let reponseObject = try JSONDecoder().decode(responseStruct.self, from: data)
                     let userID: String = reponseObject.user_id
                     
-                    print("----- userID (signup): \(userID)")
+                    // Used by the image, emoji and report calls and by the next launch
+                    UserIDStore.save(userID)
                     
                     // Init IAP
                     IAPManager.shared.initIAP(userID: userID)
@@ -389,7 +334,7 @@ struct AppleLoginButton: View {
                         // Is not logged in
 
                         let userInformationCoreDataWrite: User = User(context: self.moc)
-                        userInformationCoreDataWrite.id = userID
+                        userInformationCoreDataWrite.email = "Email hidden for privacy."
                         
                         DispatchQueue.main.async {
                             try? self.moc.save()
@@ -402,7 +347,7 @@ struct AppleLoginButton: View {
                         }
 
                         let userInformationCoreDataWrite: User = User(context: self.moc)
-                        userInformationCoreDataWrite.id = userID
+                        userInformationCoreDataWrite.email = "Email hidden for privacy."
 
                         DispatchQueue.main.async {
                             try? self.moc.save()
@@ -413,25 +358,9 @@ struct AppleLoginButton: View {
                     DispatchQueue.main.async {
                         self.userInformation.id = userID
                         self.userInformation.email = "Email hidden for privacy."
-                        UserDefaults.standard.setValue(userID, forKey: "user_id")
                     }
                     
-                    // Write messages to RAM from server.
-                    NetworkStatus.checkNetworkStatus(completion: { netStat in
-                        
-                        if netStat["status"] == true {
-                            print("Loading messages from server ...")
-                            
-                            DispatchQueue.main.async {
-                                
-                                // Update messages
-                                self.updateMessageHistoryServer(userID: userID)
-                                
-                            }
-                            
-                        }
-                        
-                    })
+                    self.messages.loadHistory(userID: userID, moc: self.moc)
                     
                     // Go to chat view
                     self.isHiddenLoginView = true
@@ -446,65 +375,40 @@ struct AppleLoginButton: View {
                 }
             } catch {
                 print(error)
+                self.showLoginError("Unable to login with Apple")
             }
-            semaphore.signal()
+            }
         }
         task.resume()
-        semaphore.wait()
     }
     
     private func createAgent(id: String) {
 
-        //  Indicates status if the chatbot user agent is created or not
-        var err: Int = 0
-        
-        let semaphore = DispatchSemaphore (value: 0)
-        let createAgentParameter = """
-        {
-            \"user_id\" : "\(id)"
-        }
-        """
-
-        let postData = createAgentParameter.data(using: .utf8)
-        var request = URLRequest(url: URL(string: "\(API_HOSTNAME)/create_agent")!,timeoutInterval: Double.infinity)
+        var request = URLRequest(url: URL(string: "\(API_HOSTNAME)/create_agent")!,timeoutInterval: 30)
         request.addValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpMethod = "POST"
-        request.httpBody = postData
-
-        struct createAgentStruct: Decodable {
-            var user_id: String
-        }
+        request.httpBody = jsonBody(["user_id": id])
 
         // promise han dler (completion handler in Apple Dev Doc)
         let task = URLSession.shared.dataTask(with: request) { data, response, error in
-            guard let data = data else {
-                print(String(describing: error))
-                return
-            }
-            do {
-                // Parse response
-                let dataResponse: String = String(data: data, encoding: .utf8)!
-                if dataResponse != "New Agent created" {
-                    err = 1
+            DispatchQueue.main.async {
+                guard data != nil else {
+                    print(String(describing: error))
+                    return
                 }
+                // Same as APIViewModel.create_agent, the next launch opens directly on the chat
+                if (response as? HTTPURLResponse)?.statusCode == 200 {
+                    UserDefaults.standard.setValue(true, forKey: "is_login")
+                }
+                // The agent is new or was already created, both are fine
+                self.isHiddenLoginView = true
+                self.isHiddenSignupView = true
+                self.isHiddenChatView = false
             }
-            semaphore.signal()
         }
         task.resume()
-        semaphore.wait()
-
-        if err == 0 {
-            self.isHiddenLoginView = true
-            self.isHiddenSignupView = true
-            self.isHiddenChatView = false
-        } else {
-            print("------- Agent ALREADY created")
-            self.isHiddenLoginView = true
-            self.isHiddenSignupView = true
-            self.isHiddenChatView = false
-        }
         
     }
-
-
+    
+    
 }

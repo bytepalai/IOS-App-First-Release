@@ -43,14 +43,7 @@ extension NetworkService: TargetType {
     /// Main URL to be set
     
     var baseURL: URL {
-        switch self {
-//        case .imageInteract:
-//            return URL(string: "http://34.73.221.176:8081/")!
-//        case .emoji:
-//            return URL(string: "http://34.73.221.176:5001/")!
-        default:
-            return URL(string: "https://api.bytepal.io/")!
-        }
+        return URL(string: "https://api.bytepal.io/")!
         
     }
     /// End points of all cases you make in enum.
@@ -98,29 +91,16 @@ extension NetworkService: TargetType {
     var task: Task {
         switch self {
         case let .login(email: email, password: password):
-            let data = "{  \n   \"email\":\"\(email)\",\n   \"password\":\"\(password)\"\n}".data(using: String.Encoding.utf8)!
-            return .requestData(data)
+            // A quote or a backslash in the password was breaking the JSON
+            return .requestData(jsonBody(["email": email, "password": password]))
         case let .uploadImage(image: image):
             var formData = [Moya.MultipartFormData]()
             formData.append(Moya.MultipartFormData(provider: .data(image), name: "avatar", fileName: "invoice.jpeg", mimeType: "invoice/jpeg"))
             return .uploadMultipart(formData)
         case let .register(first_name: first_name, last_name: last_name, email: email, password: password):
-            let data = """
-        {
-            \"email\": \"\(email)\",
-            \"password\": \"\(password)\",
-            \"first_name\": \"\(first_name)\",
-            \"last_name\": \"\(last_name)\"
-        }
-        """.data(using: String.Encoding.utf8)!
-            return .requestData(data)
+            return .requestData(jsonBody(["email": email, "password": password, "first_name": first_name, "last_name": last_name]))
         case let .create_agent(user_id: user_id):
-            let data = """
-        {
-            \"user_id\" : "\(user_id)"
-        }
-        """.data(using: String.Encoding.utf8)!
-            return .requestData(data)
+            return .requestData(jsonBody(["user_id": user_id]))
         case let .interact(user_id: user_id, text: text, type: type):
             let params: [String: Any] = ["user_id": user_id, "text": text, "type": type]
             let paramData = try! JSONSerialization.data(withJSONObject: params)

@@ -30,8 +30,10 @@ struct GoogleLoginButton: View {
     @EnvironmentObject var googleDelegate: GoogleDelegate
 
     // States (Bindings)
-    @State var isCurrentUserLoadServer = true
     @State var isPresentingTermsPopUp = false
+    // Popup when the login did not work
+    @State var isShowingLoginError = false
+    @State var loginError: String = ""
     
     var body: some View {
         VStack {
@@ -59,105 +61,24 @@ struct GoogleLoginButton: View {
                         }),
                         .cancel(Text("Cancel"))])
                     })
-             .onAppear(perform: {
-                if(GIDSignIn.sharedInstance()?.currentUser != nil){
-                                        
-                    // Saved userID if it exists
-                    if self.googleDelegate.userID != "" {
-                        
-                        // Init IAP
-                        IAPManager.shared.initIAP(userID: self.googleDelegate.userID)
-                        
-                        // Save user information to cache
-                        if UserInformationCoreDataRead.count == 0 {
-                            // Is not logged in
-                            let userInformationCoreDataWrite: User = User(context: self.moc)
-                            userInformationCoreDataWrite.id = self.googleDelegate.userID
-                            userInformationCoreDataWrite.email = self.googleDelegate.email
-                            userInformationCoreDataWrite.givenName = self.googleDelegate.givenName
-                            userInformationCoreDataWrite.familyName = self.googleDelegate.familyName
-                            DispatchQueue.main.async {
-                                try? self.moc.save()
-                            }
-                        } else if UserInformationCoreDataRead.count > 0 && UserInformationCoreDataRead[0].isLoggedIn == false {
-                            // Is logged (After termination)
-                            
-                            for userInformation in UserInformationCoreDataRead {
-                                moc.delete(userInformation)
-                            }
-                            
-                            let userInformationCoreDataWrite: User = User(context: self.moc)
-                            userInformationCoreDataWrite.id = self.googleDelegate.userID
-                            userInformationCoreDataWrite.email = self.googleDelegate.email
-                            userInformationCoreDataWrite.givenName = self.googleDelegate.givenName
-                            userInformationCoreDataWrite.familyName = self.googleDelegate.familyName
-                            DispatchQueue.main.async {
-                                try? self.moc.save()
-                            }
-                            
-                            DispatchQueue.main.async {
-                                try? self.moc.save()
-                            }
-                        }
-                        
-                        // Write user information to RAM
-                        self.userInformation.id = self.googleDelegate.userID
-                        self.userInformation.email = self.googleDelegate.email
-                        self.userInformation.givenName = self.googleDelegate.givenName
-                        self.userInformation.familyName = self.googleDelegate.familyName
-                        self.userInformation.fullName = self.googleDelegate.givenName + " " + self.googleDelegate.familyName
-
-                        // Load messages
-                        DispatchQueue.main.async {
-                            self.updateMessageHistoryServer(userID: self.googleDelegate.userID)
-                        }
-
-                        self.isHiddenLoginView = true
-                        self.isHiddenChatView = false
-                    }
-                }
+            .alert(isPresented: $isShowingLoginError, content: {
+                Alert(title: Text("Error"), message: Text(self.loginError), dismissButton: .default(Text("OK")))
             })
         }
     }
     
+    // After a login GoogleDelegate calls LoginView, which opens the chat
     func signInWithGoogle() {
-        GIDSignIn.sharedInstance()?.signIn()
+        self.googleDelegate.signIn { error in
+            if let error = error {
+                self.loginError = error
+                self.isShowingLoginError = true
+            }
+        }
     }
 
-    func createAgent(id: String) {
-        try? APIViewModel.shared.create_agent(user_id: id, onSuccess: {
-            DispatchQueue.main.async {
-                self.isHiddenLoginView = true
-            }
-        }, onFailure: { (error) in
-            print(error)
-        })
-    }
 
     
-    func updateMessageHistoryServer(userID: String) {
-        // Clear message cache
-        for message in MessagesCoreDataRead {
-            moc.delete(message)
-        }
-        try? self.moc.save()
-        // Get messages from server
-        guard let history = self.messages.getHistory(userID: userID) else {return}
-        // Load messages
-        for message in history {
-            self.loadMessageServer(message: message)
-        }
-    }
-
-    func loadMessageServer(message: [String: String]) {
-        // Load messages into RAM
-        let isCurrentUser = (message["type"] as? String) == "bot" ? false : true
-        if let text = message["text"] {
-                self.messages.list.insert(["id": UUID(), "content": text, "isCurrentUser": isCurrentUser], at: self.messages.list.startIndex)
-        }
-
-        //  Toggle the user type
-        isCurrentUserLoadServer.toggle()
-    }
+    
 
 }

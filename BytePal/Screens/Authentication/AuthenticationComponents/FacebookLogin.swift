@@ -44,8 +44,9 @@ struct FacebookLoginButton: View {
     @EnvironmentObject var messages: Messages
     @EnvironmentObject var userInformation: UserInformation
     @EnvironmentObject var googleDelegate: GoogleDelegate
-    @State var isCurrentUserLoadServer: Bool = true
     @State var isPresentingTermsPopUp = false
+    @State var isShowingLoginError = false
+    @State var loginError: String = ""
 
     var body: some View {
         Button(action: {
@@ -63,6 +64,9 @@ struct FacebookLoginButton: View {
                     )
                         .padding([.trailing], (width ?? CGFloat(100))*0.06)
             }
+            .alert(isPresented: $isShowingLoginError, content: {
+                Alert(title: Text("Error"), message: Text(self.loginError), dismissButton: .default(Text("OK")))
+            })
         }
         .actionSheet(isPresented: $isPresentingTermsPopUp, content: {
             ActionSheet(title: Text("Terms of Use"), message: Text("By clicking continue you are agree to terms of use (EULA)."), buttons: [.destructive(Text("Terms of Use"), action: {
@@ -70,17 +74,9 @@ struct FacebookLoginButton: View {
             }),
             .default(Text("Continue"), action: {
                 self.loginFB(completion: { id in
-                    // Load messages from server
-                    NetworkStatus.checkNetworkStatus(completion: { netStat in
-                        if netStat["status"] == true {
-                            DispatchQueue.main.async {
-                                // Update messages
-                                self.updateMessageHistoryServer(userID: id)
-                                self.isHiddenLoginView = true
-                                self.isHiddenChatView = false
-                            }
-                        }
-                    })
+                    self.messages.loadHistory(userID: id, moc: self.moc)
+                    self.isHiddenLoginView = true
+                    self.isHiddenChatView = false
                 })
             }),
             .cancel(Text("Cancel"))])
@@ -95,14 +91,18 @@ struct FacebookLoginButton: View {
         var email: String = ""
         var givenName: String = ""
         var familyName: String = ""
-        var fbUserInformation: [String: String] = [String: String]()
 
         let fbLoginManager: LoginManager = LoginManager()
         fbLoginManager.logOut()
         fbLoginManager.logIn(permissions: ["email"], from: UIApplication.shared.windows.last?.rootViewController) { (result, error) -> Void in
 
             // Handeler FB Login
-            if let fbAccessToken = result!.token {
+            // result is empty without network or when the user cancels
+            if let error = error {
+                print(error.localizedDescription)
+                self.showLoginError("Unable to login with Facebook")
+            }
+            if let fbAccessToken = result?.token {
                 let id: String = fbAccessToken.userID
                 // Get user profile infromation
                 let tokenString: String = fbAccessToken.tokenString    // Set FBGraphAPI token
@@ -114,40 +114,37 @@ struct FacebookLoginButton: View {
                     httpMethod: .get
                 )
 
-                request.start(completionHandler: {connection, result, error in  // Send FBGraphAPI Request
+                request.start(completion: {connection, result, error in  // Send FBGraphAPI Request
 
                     // Handeler for request
+                    if error != nil {
+                        self.showLoginError("Unable to login with Facebook")
+                    }
                     if let userProfile = result as? [String: String] {
                         // Set email
-                        email = userProfile["email"]!
-                        // Set names
-                        let fullName = userProfile["name"]
-                        let names: [String] = fullName!.components(separatedBy: " ")
-                        let namesNum: Int = names.count
-                        switch namesNum {
-                            case 2:
-                                givenName = names[0]
-                                familyName = names[1]
-                            case 3:
-                                givenName = names[0]
-                                familyName = names[2]
-                            default:
-                                givenName = ""
-                                familyName = ""
-                                print("Error no name recieved")
+                        // The user can refuse to share the email, and some accounts have none. It was crashing here
+                        guard let profileEmail = userProfile["email"], !profileEmail.isEmpty else {
+                            self.showLoginError("Facebook did not share your email. Please use another login")
+                            return
                         }
+                        email = profileEmail
+                        // Set names
+                        let names: [String] = (userProfile["name"] ?? "").components(separatedBy: " ")
+                        // First and last word, so a name with 1 or 4 words is not lost
+                        givenName = names.first ?? ""
+                        familyName = names.count > 1 ? (names.last ?? "") : ""
 
-                        fbUserInformation = BytePalAuth.facebookLogin(
-                                                                id: id,
-                                                                email: email,
-                                                                givenName: givenName,
-                                                            familyName: familyName)
+                        BytePalAuth.facebookLogin(id: id, email: email, givenName: givenName, familyName: familyName) { fbUserInformation in
 
                         // Saved userID if it exists
                         if fbUserInformation["id"]! != "" {
                             
                             // Check IAP Subscription
                             IAPManager.shared.initIAP(userID: fbUserInformation["id"]!)
+                            
+                            // Without these two the app asks for the login again at the next launch, and the image, emoji and report calls had no user_id
+                            UserIDStore.save(fbUserInformation["id"]!)
+                            UserDefaults.standard.setValue(email, forKey: "user_email")
                             
                             // Create Agent
                             self.createAgent(id: fbUserInformation["id"]!)
@@ -157,7 +154,6 @@ struct FacebookLoginButton: View {
                                 // Is not logged in
                                 
                                 let userInformationCoreDataWrite: User = User(context: self.moc)
-                                userInformationCoreDataWrite.id = fbUserInformation["id"]!
                                 userInformationCoreDataWrite.email = fbUserInformation["email"]!
                                 userInformationCoreDataWrite.givenName = fbUserInformation["givenName"]!
                                 userInformationCoreDataWrite.familyName = fbUserInformation["familyName"]!
@@ -172,7 +168,6 @@ struct FacebookLoginButton: View {
                                 }
                                 
                                 let userInformationCoreDataWrite: User = User(context: self.moc)
-                                userInformationCoreDataWrite.id = fbUserInformation["id"]!
                                 userInformationCoreDataWrite.email = fbUserInformation["email"]!
                                 userInformationCoreDataWrite.givenName = fbUserInformation["givenName"]!
                                 userInformationCoreDataWrite.familyName = fbUserInformation["familyName"]!
@@ -193,9 +188,21 @@ struct FacebookLoginButton: View {
 
                             completion(fbUserInformation["id"]!)
                         }
+                        else {
+                            self.showLoginError("Unable to login with Facebook")
+                        }
+                        }
                     }
                 })
             }
+        }
+    }
+
+    // Shows a popup above the Facebook button
+    func showLoginError(_ text: String) {
+        DispatchQueue.main.async {
+            self.loginError = text
+            self.isShowingLoginError = true
         }
     }
 
@@ -209,33 +216,6 @@ struct FacebookLoginButton: View {
         })
     }
 
-    func updateMessageHistoryServer(userID: String) {
-        // Clear message cache
-        for message in MessagesCoreDataRead {
-            moc.delete(message)
-        }
-        try? self.moc.save()
-        
-        // Get messages from server
-        guard let history = self.messages.getHistory(userID: userID) else {
-            return
-        }
-        
-        // Load messages
-        for message in history {
-            self.loadMessageServer(message: message)
-        }
-    }
-
-    func loadMessageServer(message: [String: String]) {
-        // Load messages into RAM
-        let isCurrentUser = (message["type"] as? String) == "bot" ? false : true
-        if let text = message["text"] {
-                self.messages.list.insert(["id": UUID(), "content": text, "isCurrentUser": isCurrentUser], at: self.messages.list.startIndex)
-        }
-
-        //  Toggle the user type
-        isCurrentUserLoadServer.toggle()
-    }
+    
 
 }

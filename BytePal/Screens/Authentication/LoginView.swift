@@ -34,7 +34,6 @@ struct LoginView: View {
     @EnvironmentObject var googleDelegate: GoogleDelegate
     
     // States
-    @State var isCurrentUserLoadServer: Bool = true
     @State var TextForMultiLine: String =
         """
         """
@@ -148,13 +147,15 @@ struct LoginView: View {
         // Go to Chat View
         if UserDefaults.standard.bool(forKey: "is_login") {
             for userInfo in self.UserInformationCoreDataRead {
-                self.userInformation.id = userInfo.id ?? "Error: ID not unwrapped succesfully onAppearLoginView()"
+                // The user_id is only in the Keychain now, removing the copy of the old versions
+                userInfo.id = nil
                 self.userInformation.email = userInfo.email ?? ""
                 self.userInformation.givenName = userInfo.givenName ?? ""
                 self.userInformation.familyName = userInfo.familyName ?? ""
                 self.userInformation.fullName =  (userInfo.givenName ?? "") + " " + (userInfo.familyName ?? "")
             }
-            guard let id = UserDefaults.standard.string(forKey: "user_id") else {return}
+            guard let id = UserIDStore.read() else {return}
+            try? self.moc.save()
             DispatchQueue.main.async {
                 self.gotoDashboard(id)
             }
@@ -166,23 +167,6 @@ struct LoginView: View {
             let userInformationCoreDataWrite: User = User(context: self.moc)
             userInformationCoreDataWrite.isLoggedIn = false
             try? self.moc.save()
-        } else {
-            // Load messages from cache if there is network connection
-            NetworkStatus.checkNetworkStatus(completion: {netStat in
-                let isNotConnected: Bool = !netStat["status"]!
-                
-                if isNotConnected {
-                    print("Loading messages from cache ...")
-                    var messageNumber: Int = 0
-                    if self.MessagesCoreDataRead.isEmpty != true {
-                        for message in self.MessagesCoreDataRead {
-                            self.loadMessageHistoryCache(message: message)
-                            messageNumber += 1
-                        }
-                    }
-                }
-            })
-            // Load user information from cache
         }
     }
     
@@ -193,6 +177,8 @@ struct LoginView: View {
         } onFailure: { (error) in
             if error == "invalid_credentials" {
                 self.loginError = "Wrong email or password"
+            } else {
+                self.loginError = error
             }
         }
     }
@@ -205,6 +191,7 @@ struct LoginView: View {
             }
         } onFailure: { (e) in
             print(e)
+            self.loginError = e
         }
         
     }
@@ -212,13 +199,17 @@ struct LoginView: View {
     func gotoDashboard(_ user_id: String) {
         // Check IAP Subscription
         IAPManager.shared.initIAP(userID: user_id)
+        // Email saved by the login, the text field is empty after a Google login or a restart of the app
+        let email = UserDefaults.standard.string(forKey: "user_email") ?? (self.email.isEmpty ? self.userInformation.email : self.email)
         // Save user information to cache
         if UserInformationCoreDataRead.count == 0 {
             // Is not logged in
             let userInformationCoreDataWrite: User = User(context: self.moc)
             userInformationCoreDataWrite.isLoggedIn = true
-            userInformationCoreDataWrite.id = user_id
             userInformationCoreDataWrite.email = email
+            // Keeping the names, this row replaces the one written at the signup
+            userInformationCoreDataWrite.givenName = self.userInformation.givenName
+            userInformationCoreDataWrite.familyName = self.userInformation.familyName
             DispatchQueue.main.async {
                 try? self.moc.save()
             }
@@ -229,8 +220,10 @@ struct LoginView: View {
             }
             let userInformationCoreDataWrite: User = User(context: self.moc)
             userInformationCoreDataWrite.isLoggedIn = true
-            userInformationCoreDataWrite.id = user_id
             userInformationCoreDataWrite.email = email
+            // Keeping the names, this row replaces the one written at the signup
+            userInformationCoreDataWrite.givenName = self.userInformation.givenName
+            userInformationCoreDataWrite.familyName = self.userInformation.familyName
             DispatchQueue.main.async {
                 try? self.moc.save()
             }
@@ -239,18 +232,10 @@ struct LoginView: View {
         DispatchQueue.main.async {
             self.userInformation.isLoggedIn = true
             self.userInformation.id = user_id
-            self.userInformation.email = self.email
+            self.userInformation.email = email
         }
-        // if connected to a network, load messages from server.
-        NetworkStatus.checkNetworkStatus(completion: { netStat in
-            if netStat["status"] == true {
-                print("Loading messages from server ...")
-                DispatchQueue.main.async {
-                    // Update messages
-                    self.updateMessageHistoryServer(userID: user_id)
-                }
-            }
-        })
+        // The messages of the server, or those of the phone without network
+        self.messages.loadHistory(userID: user_id, moc: self.moc)
         // Clear LoginView states
         self.email = ""
         self.password = ""
@@ -264,36 +249,8 @@ struct LoginView: View {
         // Go to chat view
     }
     
-    func loadMessageHistoryCache(message: Message) {
-        if message.id != nil {
-                self.messages.list.insert(["id": message.id ?? "", "content": message.content ?? "", "isCurrentUser": message.isCurrentUser], at: self.messages.list.startIndex)
-        } else {
-            print("-------- Error: Unable to unwrap message ID. message = \(message) for /BytePal/Screens/Authentication/LoginView.swift")
-        }
-    }
     
-    func updateMessageHistoryServer(userID: String) {
-        print("----------- load SERVER(LOGIN VIEW)")
-        // Clear message cache
-        for message in MessagesCoreDataRead {
-            moc.delete(message)
-        }
-        try? self.moc.save()
-        // Get messages from server
-        guard let history = self.messages.getHistory(userID: userID) else {return}
-        // Load messages
-        for message in history {
-            self.loadMessageServer(message: message)
-        }
-    }
     
-    func loadMessageServer(message: [String: String]) {
-        // Load messages into RAM
-        let isCurrentUser = (message["type"] as? String) == "bot" ? false : true
-            self.messages.list.insert(["id": UUID(), "content": message["text"] ?? "Error can't unwrap message text", "isCurrentUser": isCurrentUser], at: self.messages.list.startIndex)
-        //  Toggle the user type
-        isCurrentUserLoadServer.toggle()
-    }
     
 }
 
