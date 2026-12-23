@@ -6,8 +6,10 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Test of a tab bar, not compiled in the app. The app uses NavigationBar.swift
 import SwiftUI
 
+// Three tabs: home, chat and account
 struct TabViewTest: View {
     var body: some View {
         TabView {
@@ -29,6 +31,7 @@ struct TabViewTest: View {
     }
 }
 
+// Preview in Xcode
 struct TabView_Previews: PreviewProvider {
     static var previews: some View {
         TabViewTest()

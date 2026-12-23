@@ -6,8 +6,10 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Test screen to print the size group of the phone, not compiled in the app
 import SwiftUI
 
+// A button that writes the model of the phone on the screen
 struct IdentifyDevice: View {
     @State var deviceType: String = ""
     
@@ -18,6 +20,7 @@ struct IdentifyDevice: View {
             Text("Type: \(self.deviceType)")
                 .padding([.bottom], 32)
             
+            // Same groups as setDeviceGroup in Device.swift
             Button(action: {
                 switch UIDevice().type {
                     case .iPhone12ProMax:
