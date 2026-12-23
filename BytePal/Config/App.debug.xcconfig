@@ -1,0 +1,3 @@
+// Build settings of the app in debug. Adds the untracked secrets
+// The ? means the build also works without the file, but then the purchases can't be checked
+#include? "Secrets.xcconfig"

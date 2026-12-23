@@ -13,7 +13,8 @@ import AVFoundation
 class Download {
     
     static func downloadWav(url: String, parameters:Parameters,
-                            completion: @escaping (String, String) -> Void) {
+                            completion: @escaping (String, String) -> Void,
+                            onFailure: @escaping () -> Void = {}) {
 
         let headers: HTTPHeaders = [
             "Accept": "application/json"
@@ -38,15 +39,13 @@ class Download {
                 
             })
             .responseData { response in
-                if response.error == nil, let voicePath = response.fileURL?.path {
-                    if let message = response.response?.allHeaderFields["text"] as? String {
-                        
-                        completion(message, voicePath)
-                        
-                    } else if response.response?.statusCode == 400 {
-                        print("Error: Bad request. HTTP Error: 400")
-                    }
-                    
+                if response.error == nil, let voicePath = response.fileURL?.path,
+                   let message = response.response?.allHeaderFields["text"] as? String {
+                    completion(message, voicePath)
+                } else {
+                    // Telling the chat, if not it waits forever
+                    print("Error: no reply from the bot. HTTP status: \(String(describing: response.response?.statusCode))")
+                    onFailure()
                 }
         }
         

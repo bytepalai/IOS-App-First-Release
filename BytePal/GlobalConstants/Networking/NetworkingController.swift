@@ -53,6 +53,8 @@ class NetworkStatus {
         var connectionStatus = [String: Bool]()
         
         monitor.pathUpdateHandler = { path in
+            // One answer is enough. Without this we are called at each network change and the history is loaded again
+            monitor.cancel()
             if path.status == .satisfied {
                 connectionStatus["status"] = true
             } else {

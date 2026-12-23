@@ -14,7 +14,8 @@ struct BytepalWav: View {
             
             DispatchQueue.global(qos: .userInitiated).async {
                 // executing functions in here sends user message first
-                MakeRequest.sendMessage(message: "hi", userID:"$2b$12$6r5AA4ajhiPSXJBbRVjk3eaeddkG20bNpENxaACMVljiE8yX3UqKu"){
+                // Uses the logged in user
+                MakeRequest.sendMessage(message: "hi", userID: UserIDStore.read() ?? ""){
                     response1, response2 in
                     print("API Result")
                     print(response1)

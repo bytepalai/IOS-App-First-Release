@@ -13,10 +13,9 @@ import Alamofire
 class MakeRequest {
     static func sendMessage(message: String,
                             userID: String,
-                            completion: @escaping (String, String) -> Void) {
+                            completion: @escaping (String, String) -> Void,
+                            onFailure: @escaping () -> Void = {}) {
 
-        print("----------- userID (SEND): \(userID)")
-        
         var responseFromChatBot: String?
         var voicePath : String?
         //      Define header of POST Request
@@ -35,12 +34,12 @@ class MakeRequest {
             "type":"user"
         ]
         
-        Download.downloadWav(url: urlRequest, parameters:parameters){
+        Download.downloadWav(url: urlRequest, parameters:parameters, completion: {
             response1, response2 in
             responseFromChatBot = response1
             voicePath = response2
             completion(responseFromChatBot!, voicePath!)
-        }
+        }, onFailure: onFailure)
     }
     
 }
