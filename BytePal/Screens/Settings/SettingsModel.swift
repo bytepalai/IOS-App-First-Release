@@ -6,6 +6,7 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Links of the settings screen
 import Foundation
 import SwiftUI
 

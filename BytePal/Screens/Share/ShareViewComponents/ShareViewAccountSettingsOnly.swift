@@ -6,14 +6,17 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Same as ShareViewAccountSettings for the previews
 import SwiftUI
 
+// height must be given, if not it crashes
 struct ShareViewAccountSettingsOnly: View {
     
     // Arguments
     var width: CGFloat?
     var height: CGFloat?
     
+    // Title and share on a green gradient
     var body: some View {
         VStack(alignment:.leading) {
             Text("Account")

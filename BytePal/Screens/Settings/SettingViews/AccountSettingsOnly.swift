@@ -1,6 +1,8 @@
+// Look of the settings screen for the Xcode previews. Also holds Page, the web view
 import SwiftUI
 import WebKit
 
+// Email, links and logout with fixed values
 struct AccountSettingsViewOnly: View {
     var width: CGFloat?
     var height: CGFloat?
@@ -8,6 +10,7 @@ struct AccountSettingsViewOnly: View {
     @State var name: String = ""
     @State var fullName: String = "ExampleUsername"
     
+    // Share button at the top, then the list, then the bar
     var body: some View {
         VStack {
             // Share button
@@ -49,6 +52,7 @@ struct AccountSettingsViewOnly: View {
     }
 }
 
+// Copy of TitleWithSubTitleCell, not used
 struct TitleWithSubTitleCellOnly: View {
     var title: String
     var subTitle: String
@@ -63,6 +67,7 @@ struct TitleWithSubTitleCellOnly: View {
     }
 }
 
+// Copy of TextLink that opens the page with a NavigationLink, not used
 struct TextLinkOnly: View {
     var title: String
     var url: String
@@ -78,7 +83,9 @@ struct TextLinkOnly: View {
     }
 }
 
+// Gives the page for a link
 extension TextLinkOnly {
+    // name must be one of the 2 titles
     func getWebPage(name: String) -> Page{
         var url: String = ""
         
@@ -87,6 +94,7 @@ extension TextLinkOnly {
         } else if name == "Privacy Policy" {
             url = privacyPolicy
         } else {
+            // "Error" is accepted as a url but the page stays empty
             url = "Error"
         }
         
@@ -94,14 +102,17 @@ extension TextLinkOnly {
     }
 }
 
+// Web page inside the app with WebKit, only used by getWebPage
 struct Page : UIViewRepresentable {
     
     let request: URLRequest
     
+    // Creates the empty page
     func makeUIView(context: Context) -> WKWebView  {
         return WKWebView()
     }
     
+    // Loads the request
     func updateUIView(_ uiView: WKWebView, context: Context) {
         uiView.load(request)
     }
@@ -109,6 +120,7 @@ struct Page : UIViewRepresentable {
 }
 
 
+// Preview in Xcode
 struct AccountSettingsViewOnly_Previews: PreviewProvider {
     static var previews: some View {
         Group {

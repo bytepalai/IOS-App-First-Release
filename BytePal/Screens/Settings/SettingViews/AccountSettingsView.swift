@@ -6,9 +6,11 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Settings screen: share, email, terms, privacy and logout
 import SwiftUI
 import CoreData
 
+// The isHidden states are given to the bar at the bottom
 struct AccountSettingsView: View {
     
     // Arguments
@@ -29,12 +31,15 @@ struct AccountSettingsView: View {
     // BytePal Objects
     
     //// Controller indicate sign in status
+    // Logs out of Facebook or Google
     var socialMediaAuth: SocialMediaAuth = SocialMediaAuth()
     
     
     
     // Core Data
+    // Never set
     var container: NSPersistentContainer!
+    // Messages and user saved on the phone, deleted at logout
     @FetchRequest(entity: Message.entity(), sortDescriptors: []) var MessagesCoreDataRead: FetchedResults<Message>
     @FetchRequest(entity: User.entity(), sortDescriptors: []) var UserInformationCoreDataRead: FetchedResults<User>
     @Environment(\.managedObjectContext) var moc
@@ -47,6 +52,7 @@ struct AccountSettingsView: View {
     @State var isShowingChatView: Bool = false
     @State var name: String = ""
 
+    // Share at the top, then the list, then the bar
     var body: some View {
         
         VStack {
@@ -60,15 +66,18 @@ struct AccountSettingsView: View {
                 List {
                     
                     // User email
+                    // The email saved at login, or the one in memory
                     TitleWithSubTitleCell(title: "Email", subTitle: UserDefaults.standard.string(forKey: "user_email") ?? self.userInformation.email)
                     
                     // Terms and conditions
+                    // The names must stay the same as in getWebURL below
                     TextLink(name: "Terms and Conditions")
                     
                     // Privacy Policy
                     TextLink(name: "Privacy Policy")
                     
                     // Logout button
+                    // Logout has no confirmation
                     Button(action: {
                         self.logout()
                     }, label: {
@@ -91,9 +100,11 @@ struct AccountSettingsView: View {
                 .background(Color.appLightGray)
                 .edgesIgnoringSafeArea(.all)
                 .onAppear(perform: {
+                    // Prints the email of the user
                     print("------ email(AccountSettings): \(self.userInformation.email)")
                 })
             
+            // Bar at the bottom
             NavigationBar(
                 width: width!,
                 height: height!*0.10,
@@ -108,11 +119,14 @@ struct AccountSettingsView: View {
         
     }
     
+    // Deletes everything about the user on the phone and starts the app again from the login
     func logout() {
         // Set all other account logout status
+        // Closing the Facebook or Google session
         socialMediaAuth.logout(personalLoginStatus: self.userInformation.isLoggedIn)
         
         // Clear user information on logout
+        // Deleting the user and its messages in Core Data
         for userInformation in UserInformationCoreDataRead {
             moc.delete(userInformation)
         }
@@ -123,6 +137,7 @@ struct AccountSettingsView: View {
             try? self.moc.save()
         }
         
+        // fullName is not cleared but the objects are created again below
         // Clear Environment Object
         self.userInformation.id = ""
         self.userInformation.email = ""
@@ -133,6 +148,7 @@ struct AccountSettingsView: View {
         self.messages.list = [[String: Any]]()
         self.messages.messagesLeft = -1
         
+        // A user that is not logged in, so the next login knows it can replace it
         // Set personal login status to logged out
         let userInformationCoreDataWrite: User = User(context: self.moc)
         userInformationCoreDataWrite.isLoggedIn = false
@@ -150,9 +166,11 @@ struct AccountSettingsView: View {
 //        self.isHiddenChatView = true
 //        self.isHiddenAccountSettingsView = true
 //        self.isHiddenLoginView = false
+        // Next launch shows the login form
         UserDefaults.standard.setValue(false, forKey: "is_login")
         UserDefaults.standard.removeObject(forKey: "user_email")
         UserDefaults.standard.removeObject(forKey: "user_id")
+        // Building the whole screen again with new shared objects
         if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene {
             if let sceneDelegate = scene.delegate as? SceneDelegate {
                 sceneDelegate.setKeyWindow(scene)
@@ -164,6 +182,7 @@ struct AccountSettingsView: View {
 }
 
 //MARK: Extracted Views
+// A title with a text under it
 struct TitleWithSubTitleCell: View {
     var title: String
     var subTitle: String
@@ -178,12 +197,14 @@ struct TitleWithSubTitleCell: View {
     }
 }
 
+// A text that opens a web page. name must be Terms and Conditions or Privacy Policy
 struct TextLink: View {
     var name: String
     @State var isShowingDetail: Bool = false
     
     var body: some View {
         Button(action: {
+            // Opening the page in WebView
             self.isShowingDetail.toggle()
         }, label: {
             Text(name)
@@ -198,7 +219,9 @@ struct TextLink: View {
     }
 }
 
+// Gives the page for a link
 extension TextLink {
+    // Old version with WebKit, not used
     func getWebPage(name: String) -> Page{
         var url: String = ""
         
@@ -213,6 +236,7 @@ extension TextLink {
         return Page(request: URLRequest(url: URL(string: url)!))
     }
     
+    // Returns the url of the link. Another name gives "Error", which is not a web address
     func getWebURL(name: String) -> String{
         var url: String = ""
         
@@ -228,6 +252,7 @@ extension TextLink {
     }
 }
 
+// Old preview
 //struct AccountSettingsView_Previews: PreviewProvider {
 //    static var previews: some View {
 //        Group {

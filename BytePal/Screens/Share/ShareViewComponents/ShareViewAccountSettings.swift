@@ -6,6 +6,7 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Top of the settings with the title and the share button
 import SwiftUI
 
 // ShareView for the AccountSettingsView
@@ -14,6 +15,7 @@ struct ShareViewAccountSettings: View {
     // Arguments
     var width: CGFloat?
     
+    // Title and share on a green gradient
     var body: some View {
         VStack(alignment:.leading) {
             

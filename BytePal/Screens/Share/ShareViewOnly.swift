@@ -6,8 +6,10 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Same thing as ShareView for the previews, but it shares the App Store link
 import SwiftUI
 
+// height is given by the parent
 struct ShareViewOnly: View {
     
     // Arguments
@@ -36,6 +38,7 @@ struct ShareViewOnly: View {
             .frame(height: self.height)
     }
     
+    // Opens the share menu with the App Store page of the app
     func shareButton(){
         isShareSheetShowing.toggle()
         
@@ -47,6 +50,7 @@ struct ShareViewOnly: View {
     }
 }
 
+// Preview in Xcode
 struct ShareView_Previews: PreviewProvider {
     static var previews: some View {
         ShareViewOnly(height: 414)

@@ -1,6 +1,8 @@
+// Look of the signup without any logic, for the Xcode previews
 import SwiftUI
 import CoreData
 
+// Same fields as SignupView
 struct SignupViewOnly: View {
     var container: NSPersistentContainer!
     private let cornerRadious: CGFloat = 8
@@ -16,6 +18,7 @@ struct SignupViewOnly: View {
     let textFieldSpace: CGFloat = 30
     let backgroundBlurRadious: CGFloat = 400
     
+    // Back button, fields and the signup button
     var body: some View {
         GeometryReader { geometry in
             VStack(alignment: .leading) {
@@ -84,6 +87,7 @@ struct SignupViewOnly: View {
                                     Text("Password")
                                         .fontWeight(.semibold)
                                         .foregroundColor(.appFontColorBlack)
+                                    // The password is visible here, it is only a preview
                                     TextField("", text: $password)
                                 }
                                 .padding()
@@ -93,6 +97,7 @@ struct SignupViewOnly: View {
                             .padding()
                         
                         VStack {
+                            // Checks the fields but creates nothing
                             Button(action: {
                                 if self.email != "" && self.givenName != "" && self.familyName != "" && self.password != "" {
                                         print("signup")
@@ -126,6 +131,7 @@ struct SignupViewOnly: View {
 }
 
 
+// Preview in Xcode
 struct SignUpViewOnly_Previews: PreviewProvider {
     static var previews: some View {
         SignupViewOnly()

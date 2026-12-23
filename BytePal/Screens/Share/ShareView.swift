@@ -6,6 +6,7 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Picture and Share button at the top of the settings
 import SwiftUI
 
 // View that contains the logic for displaying the system share sheet view
@@ -48,6 +49,7 @@ struct ShareView: View {
         
     }
     
+    // Opens the share menu of IOS with the address of the website
     func shareButton(){
         
         // Set the URL to be shared
@@ -55,9 +57,11 @@ struct ShareView: View {
         let av = UIActivityViewController(activityItems: [url!], applicationActivities: nil)
         
         // Show the share view
+        // Not read after
         isShareSheetShowing.toggle()
         
         // Animate the share sheet view appearing
+        // The menu needs a UIKit screen, taking the first window
         UIApplication.shared.windows.first?.rootViewController?.present(av, animated:true, completion:nil)
         
     }

@@ -6,8 +6,10 @@
 //  Copyright © 2020 BytePal AI, LLC. All rights reserved.
 //
 
+// First version of the signup. Not compiled, the good file is Screens/Signup/SignupView.swift
 import SwiftUI
 
+// Form with email, names and password
 struct SignupView: View {
     @State var email: String = ""
     @State var firstName: String = ""
@@ -18,10 +20,12 @@ struct SignupView: View {
     @EnvironmentObject var userInfo: UserInformation
     @EnvironmentObject var messages: Messages
     
+    // Prints all the fields, even the password. Never use this in the app
     func printResults() {
         print("\(self.email) \(self.firstName) \(self.lastName) \(self.password)")
     }
     
+// Old signup call, it used /login
 //    func signup (email: String, password: String) {
 //            let semaphore = DispatchSemaphore (value: 0)
 //
@@ -71,6 +75,7 @@ struct SignupView: View {
 //            semaphore.wait()
 //        }
     
+    // Form
     var body: some View {
         NavigationView {
             VStack (alignment: .leading) {
@@ -101,6 +106,7 @@ struct SignupView: View {
                                 .padding(EdgeInsets(top: 0, leading: 32, bottom: 0, trailing: 0))
                             SecureField("Enter Password", text: $password)
                                 .padding(EdgeInsets(top: 0, leading: 32, bottom: 16, trailing: 0))
+                            // Only prints the fields
                             Button(action: {
                                 self.printResults()
                             }){
@@ -115,6 +121,7 @@ struct SignupView: View {
     }
 }
 
+// Preview in Xcode
 struct SignupView_Previews: PreviewProvider {
     static var previews: some View {
         SignupView()
