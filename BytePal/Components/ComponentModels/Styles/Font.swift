@@ -6,6 +6,7 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Fonts of the app
 import SwiftUI
 
 // font used for UI

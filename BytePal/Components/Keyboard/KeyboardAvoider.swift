@@ -6,6 +6,7 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Helper to close the keyboard. The rest is an old version of KeyboardResponder kept as a comment
 import SwiftUI
 
 //final class KeyboardResponder: ObservableObject {
@@ -42,9 +43,11 @@ import SwiftUI
 ////    }
 //}
 
+// Added to UIApplication so it can be called from anywhere
 extension UIApplication {
     // Force keyboard to go down
     
+    // Closes the keyboard, no view calls it today
     func endEditing() {
         sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }

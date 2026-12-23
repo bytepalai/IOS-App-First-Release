@@ -6,10 +6,12 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Card of one subscription in PurchaseView
 import SwiftUI
 
 
 
+// identifier is the product id, it must be in MAPIAP or the app crashes
 struct IAPCard: View {
     
     // Arguments
@@ -24,6 +26,7 @@ struct IAPCard: View {
             .padding(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 0))
 //            .shadow(color: convertHextoRGB(hexColor: "000000").opacity(0.33), radius: 4, x: 3, y: 3)
             
+        // Image, title, price and button text come from MAPIAP
         HStack {
             Image(MAPIAP[identifier]![0])
                 .renderingMode(.original)
@@ -64,17 +67,20 @@ struct IAPCard: View {
     }
 }
 
+// Rounds only some corners of a view
 struct RoundedCorner: Shape {
 
     var radius: CGFloat = .infinity
     var corners: UIRectCorner = .allCorners
 
+    // UIKit does the drawing because SwiftUI can't choose the corners on IOS 13
     func path(in rect: CGRect) -> Path {
         let path = UIBezierPath(roundedRect: rect, byRoundingCorners: corners, cornerRadii: CGSize(width: radius, height: radius))
         return Path(path.cgPath)
     }
 }
 
+// Preview in Xcode, this id is not in MAPIAP so the preview crashes
 struct IAPCard_Previews: PreviewProvider {
     static var previews: some View {
         IAPCard(identifier:"BytePal.AI.Unlimited.Messages.Subscription")

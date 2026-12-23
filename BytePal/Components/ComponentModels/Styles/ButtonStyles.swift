@@ -5,9 +5,12 @@
 //  Created by Heshan Yodagama on 10/13/20.
 //
 
+// Button styles used in the settings
 import SwiftUI
 
+// Colored background with a lighter label while the button is pressed. Used by the logout button
 struct TransparentBackgroundButtonStyle: ButtonStyle {
+    // cornerRadious is 0 when it is not given
     init(backgroundColor: Color,cornerRadious: CGFloat = 0) {
         self.backgroundColor = backgroundColor
         self.cornerRadious = cornerRadious
@@ -16,6 +19,7 @@ struct TransparentBackgroundButtonStyle: ButtonStyle {
     var backgroundColor: Color
     var cornerRadious: CGFloat
     
+    // Builds the look of the button
     func makeBody(configuration: Configuration) -> some View {
         ZStack {
             Rectangle()
@@ -30,9 +34,11 @@ struct TransparentBackgroundButtonStyle: ButtonStyle {
     
 }
 
+// Button that takes the full width, not used
 struct WidthStrechyBackgroundButtonStyle: ButtonStyle {
     var backgroundColor: Color
     
+    // Builds the look of the button
     func makeBody(configuration: Configuration) -> some View {
             HStack {
                 Spacer()
