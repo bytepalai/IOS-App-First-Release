@@ -6,10 +6,12 @@
 //  Copyright © 2020 BytePal AI, LLC. All rights reserved.
 //
 
+// Main screen after the login. Holds the bar with the logo and MessageHistory, which shows the chat, the home or the settings
 import Foundation
 import SwiftUI
 import CoreData
 
+// Keeps which of the 3 screens is visible, the chat is the first one
 struct ChatView: View {
     
     // Arguments
@@ -29,10 +31,12 @@ struct ChatView: View {
     @State private var isHiddenChatView: Bool = false
     @State private var isHiddenAccountSettingsView: Bool = true
 
+    // Bar at the top, then the screens
     var body: some View {
         GeometryReader{ geometry  in
             VStack{
                 // User Bar (height: 6%)
+                // Hidden from the start and nothing shows it
                 UserBar(
                     width: geometry.size.width,
                     sideSquareLength: geometry.size.height*0.06
@@ -41,6 +45,7 @@ struct ChatView: View {
                 
                 // Space (4%)
                 // User Bar (height: 90%)
+                // Chat, home and settings
                 MessageHistory(
                     width: self.width,
                     height: self.height,
@@ -61,6 +66,7 @@ struct ChatView: View {
 
 }
 
+// Old preview
 //#if DEBUG
 //struct ChatView_Previews: PreviewProvider {
 //

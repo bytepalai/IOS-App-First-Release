@@ -6,6 +6,7 @@
 //  Copyright © 2020 BytePal AI, LLC. All rights reserved.
 //
 
+// The 3 main screens on top of each other: chat, home and settings. Used by ChatView
 import Foundation
 import SwiftUI
 import Speech
@@ -14,6 +15,7 @@ import CoreData
 import GoogleSignIn
 import FBSDKLoginKit
 
+// Only one screen is visible, NavigationBar changes the isHidden states
 struct MessageHistory: View{
     
     // Arguments
@@ -27,10 +29,13 @@ struct MessageHistory: View{
     @Binding var isHiddenHomeView: Bool
     @Binding var isHiddenChatView: Bool
     @Binding var isHiddenAccountSettingsView: Bool
+    // true while we wait for the bot
     @State var isWaiting: Bool = false
     
     // Core Data
+    // Never set
     var container: NSPersistentContainer!
+    // Not used here
     @FetchRequest(entity: Message.entity(), sortDescriptors: []) var MessagesCoreDataRead: FetchedResults<Message>
     @FetchRequest(entity: User.entity(), sortDescriptors: []) var UserInformationCoreDataRead: FetchedResults<User>
     @Environment(\.managedObjectContext) var moc
@@ -43,6 +48,7 @@ struct MessageHistory: View{
 //    @ObservedObject var keyboard = KeyboardResponder()
     
     var body: some View {
+        // Chat, home and settings
         ZStack {
             
             // Chat View
@@ -53,6 +59,7 @@ struct MessageHistory: View{
                     width: width,
                     height: height
                 )
+                // Waiting bubble, between the messages and the text bar
                 HStack(alignment: .center, spacing: 0) {
                     ZStack{
                         RoundedRectangle(cornerRadius: 12, style: .continuous)                           // Text box border
@@ -69,6 +76,7 @@ struct MessageHistory: View{
                 .background(Color.clear)
                 .isHidden(!isWaiting, remove: !isWaiting)
                 // Message Bar (height: 8%)
+                // Text bar with the send button
                 MessageBarView(
                     width: width,
                     height: height,
@@ -76,6 +84,7 @@ struct MessageHistory: View{
                 )
                 
                 // NavigationBar (height: 10%)
+                // Bar at the bottom
                 NavigationBar(
                      width: (width ?? CGFloat(100)),
                     height: (height ?? CGFloat(200))*0.10,

@@ -6,6 +6,7 @@
 //  Copyright © 2020 BytePal AI, LLC. All rights reserved.
 //
 
+// One line of the chat, the bubble on the right for the user and on the left for the bot
 import SwiftUI
 
 //  Message View
@@ -19,6 +20,7 @@ struct MessageView: View, Identifiable {
     ////  contains message text and wether message is from user or chabot.
     var message: MessageInformation
     
+    // The Spacer pushes the bubble to the other side
     var body: some View {
         HStack (alignment: .bottom, spacing: 16) {
             if message.isCurrentUser == true { Spacer() }
@@ -34,6 +36,7 @@ struct MessageView: View, Identifiable {
 }
 
 
+// Preview in Xcode, it crashes because "asd" is not a UUID
 struct MessageView_Previews: PreviewProvider {
     static var previews: some View {
         let info = MessageInformation(content: "Zain Haider", isCurrentUser: true)

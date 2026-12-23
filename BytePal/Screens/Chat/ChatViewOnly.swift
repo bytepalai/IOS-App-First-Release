@@ -6,9 +6,11 @@
 //  Copyright © 2020 BytePal AI, LLC. All rights reserved.
 //
 
+// Look of the chat without any logic, for the Xcode previews
 import Foundation
 import SwiftUI
 
+// Bar with the logo and fake messages
 struct ChatViewOnly: View {
     
     var body: some View {
@@ -39,6 +41,7 @@ struct ChatViewOnly: View {
 }
 
 #if DEBUG
+// Preview in Xcode
 struct ChatViewOnly_Previews: PreviewProvider {
     static var previews: some View {
 //        ChatViewOnly()

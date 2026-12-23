@@ -6,9 +6,11 @@
 //  Copyright © 2020 BytePal AI, LLC. All rights reserved.
 //
 
+// Look of the chat without any logic, for the Xcode previews
 import Foundation
 import SwiftUI
 
+// 15 times the same message
 struct MessageHistoryOnly: View {
     var width: CGFloat
     var height: CGFloat
@@ -18,6 +20,7 @@ struct MessageHistoryOnly: View {
     var body: some View {
         VStack {
             // Render message history from bottom to top
+            // The list and each message are turned by 180 degrees, so the list starts at the bottom
             ScrollView {
                 ForEach((0 ..< 15), id: \.self) { i in
                     MessageView(id: UUID(), message: MessageInformation(content: "Good morning!", isCurrentUser: true))
@@ -61,6 +64,7 @@ struct MessageHistoryOnly: View {
     }
 }
 
+// Look of the text bar
 struct MessageBarOnly: View {
     var width: CGFloat
     var height: CGFloat
@@ -68,6 +72,7 @@ struct MessageBarOnly: View {
     
     var body: some View {
         // Message Bar
+        // Camera, text and send
         HStack {
             
             // Send message button
@@ -125,6 +130,7 @@ struct MessageBarOnly: View {
 }
 
 #if DEBUG
+// Preview in Xcode
 struct MessageHistoryOnly_Previews: PreviewProvider {
     static var previews: some View {
         
