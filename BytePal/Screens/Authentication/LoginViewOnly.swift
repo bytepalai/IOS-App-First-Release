@@ -1,6 +1,8 @@
+// Look of the login screen without any logic, for the Xcode previews
 import Foundation
 import SwiftUI
 
+// Same fields as LoginView, the logins do nothing
 struct LoginViewOnly: View {
     
     @State var email: String = ""
@@ -9,6 +11,7 @@ struct LoginViewOnly: View {
     
     var body: some View {
         GeometryReader { geometry in
+            // Form and social buttons
             VStack {
                 // LargeLogo (height: 41%)
                 Group(){
@@ -49,6 +52,7 @@ struct LoginViewOnly: View {
     }
 }
 
+// Preview in Xcode
 struct LoginViewOnly_Previews: PreviewProvider {
     static var previews: some View {
         NavigationView {

@@ -6,6 +6,7 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Default texts of an empty chat, not used today
 import Foundation
 
 let userNoMessages: String = "Start a conversation with BytePal."

@@ -6,9 +6,11 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Look of the row of logins without actions, for the Xcode previews
 import SwiftUI
 
 // SignupBar (height: 40%)
+// The Apple button is not shown here
 struct SignupBarOnly: View {
     
     // Arguments
@@ -31,6 +33,7 @@ struct SignupBarOnly: View {
     }
 }
 
+// Preview in Xcode
 struct SignupBarOnly_Previews: PreviewProvider {
     static var previews: some View {
         SignupBarOnly(

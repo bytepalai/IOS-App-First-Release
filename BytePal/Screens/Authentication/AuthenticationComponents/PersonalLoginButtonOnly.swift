@@ -6,9 +6,11 @@
 //  Copyright © 2020 BytePal-AI. All rights reserved.
 //
 
+// Look of the email button without the action, for the Xcode previews
 import SwiftUI
 
 // PersonalLoginButton (height: 7%)
+// Round image with the envelope
 struct PersonalLoginButtonOnly: View {
     
     // Arguments
@@ -30,6 +32,7 @@ struct PersonalLoginButtonOnly: View {
     }
 }
 
+// Preview in Xcode
 struct PersonalLoginButtonOnly_Previews: PreviewProvider {
     static var previews: some View {
         PersonalLoginButtonOnly(
